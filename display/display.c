@@ -71,7 +71,7 @@ static bool _init_screen(void)
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
 
     status_label = lv_label_create(screen);
-    lv_label_set_text(status_label, "Hello World");
+    lv_label_set_text(status_label, "Hello Twomagotchi!");
     lv_obj_set_style_text_color(status_label, lv_color_white(), 0);
     lv_obj_align(status_label, LV_ALIGN_CENTER, 0, 0);
 
