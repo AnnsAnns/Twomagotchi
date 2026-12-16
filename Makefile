@@ -38,6 +38,15 @@ CFLAGS += -DCONFIG_GNRC_IPV6_NIB_ARSM=1
 CFLAGS += -DCONFIG_GNRC_IPV6_NIB_QUEUE_PKT=1
 CFLAGS += -DCONFIG_GNRC_IPV6_NIB_NUMOF=16
 CFLAGS += -DUNICOAP_STACK_SIZE='(THREAD_STACKSIZE_DEFAULT + 1024)'
+CFLAGS += -DCONFIG_UNICOAP_PDU_SIZE_MAX=256
+
+# CoRE Resource Directory endpoint module (built on unicoap)
+DIRS += rd
+USEMODULE += rd
+INCLUDES += -I$(CURDIR)/rd/include
+ifndef CONFIG_CORD_LT
+  CFLAGS += -DCONFIG_CORD_LT=60
+endif
 
 # Display: ILI9341 over SPI with LVGL on top. disp_dev and auto_init_screen
 # initialize the display and LVGL before main() is called.
@@ -48,6 +57,8 @@ USE_DISPLAY ?= $(if $(filter adafruit-feather-nrf52840-sense,$(BOARD)),1,0)
 USEMODULE += shell
 USEMODULE += shell_cmds_default
 USEMODULE += ps
+USEMODULE += ztimer
+USEMODULE += ztimer_sec
 
 ifeq (1,$(USE_DISPLAY))
   DIRS += display

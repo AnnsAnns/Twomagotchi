@@ -71,3 +71,5 @@ aiocoap-client "coap://[<feather-global-address>]/ping"
 The display polls for the global address and shows it as soon as the router
 advertisement has been processed. The boot log also prints the current
 interface addresses on USB CDC.
+
+`cord_ep register coap://[2001:67c:254:b0b2:affe:4000::1`
