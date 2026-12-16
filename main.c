@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 
+#include "msg.h"
 #include "net/netif.h"
 #include "net/unicoap.h"
 #include "shell.h"
@@ -9,8 +10,13 @@
 #include "display.h"
 #endif
 
+#define MAIN_QUEUE_SIZE     (8)
+static msg_t _main_msg_queue[MAIN_QUEUE_SIZE];
+
 int main(void)
 {
+    /* Required by GNRC shell commands such as ping. */
+    msg_init_queue(_main_msg_queue, MAIN_QUEUE_SIZE);
 #if IS_USED(MODULE_DISPLAY)
     /* ILI9341 and LVGL are initialized by auto_init_screen. */
     display_start();
