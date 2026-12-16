@@ -75,10 +75,8 @@ static int _handle_greeting_request(unicoap_message_t *message,
     }
 
 #if IS_USED(MODULE_DISPLAY)
-    char greeting[sizeof(GREETING_PREFIX) + 30 + sizeof(GREETING_SUFFIX)];
-    snprintf(greeting, sizeof(greeting), "%s%.*s%s",
-             GREETING_PREFIX, (int)res, name, GREETING_SUFFIX);
-    display_set_status(greeting);
+    display_set_statusf("%s%.*s%s", GREETING_PREFIX, (int)res, name,
+                        GREETING_SUFFIX);
 #endif
 
     UNICOAP_OPTIONS_ALLOC(options, 2);

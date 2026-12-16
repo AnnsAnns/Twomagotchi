@@ -36,12 +36,17 @@ CFLAGS += -DCONFIG_IEEE802154_DEFAULT_PANID=0x23
 CFLAGS += -DCONFIG_GNRC_IPV6_NIB_ARSM=1
 CFLAGS += -DCONFIG_GNRC_IPV6_NIB_QUEUE_PKT=1
 CFLAGS += -DCONFIG_GNRC_IPV6_NIB_NUMOF=16
+CFLAGS += -DUNICOAP_STACK_SIZE='(THREAD_STACKSIZE_DEFAULT + 1024)'
 
 # Display: ILI9341 over SPI with LVGL on top. disp_dev and auto_init_screen
 # initialize the display and LVGL before main() is called.
 # The display is only wired on the Feather Sense; set USE_DISPLAY=0 to build
 # a CoAP-only image (e.g. for BOARD=native).
 USE_DISPLAY ?= $(if $(filter adafruit-feather-nrf52840-sense,$(BOARD)),1,0)
+
+USEMODULE += shell
+USEMODULE += shell_cmds_default
+USEMODULE += ps
 
 ifeq (1,$(USE_DISPLAY))
   DIRS += display

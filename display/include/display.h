@@ -20,6 +20,16 @@ void display_start(void);
  */
 void display_set_status(const char *text);
 
+/**
+ * @brief   Format and show status text in the center of the display
+ *
+ * Safe to call from other threads; formats directly into the internal status
+ * buffer so callers do not need a stack buffer.
+ *
+ * @param[in] fmt   printf-style format string
+ */
+void display_set_statusf(const char *fmt, ...);
+
 #ifdef __cplusplus
 }
 #endif

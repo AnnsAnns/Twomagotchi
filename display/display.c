@@ -1,3 +1,4 @@
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,7 +32,7 @@ static void _update_status(lv_timer_t *timer)
 {
     (void)timer;
 
-    char text[DISPLAY_STATUS_MAX_LEN];
+    static char text[DISPLAY_STATUS_MAX_LEN];
     bool pending = false;
 
     mutex_lock(&status_lock);
@@ -127,7 +128,20 @@ void display_start(void)
 void display_set_status(const char *text)
 {
     mutex_lock(&status_lock);
-    snprintf(status_buf, sizeof(status_buf), "%s", text);
+    strncpy(status_buf, text, sizeof(status_buf) - 1);
+    status_buf[sizeof(status_buf) - 1] = '\0';
+    status_pending = true;
+    mutex_unlock(&status_lock);
+}
+
+void display_set_statusf(const char *fmt, ...)
+{
+    va_list args;
+
+    mutex_lock(&status_lock);
+    va_start(args, fmt);
+    vsnprintf(status_buf, sizeof(status_buf), fmt, args);
+    va_end(args);
     status_pending = true;
     mutex_unlock(&status_lock);
 }

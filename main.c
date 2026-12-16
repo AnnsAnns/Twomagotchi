@@ -3,6 +3,7 @@
 
 #include "net/netif.h"
 #include "net/unicoap.h"
+#include "shell.h"
 
 #if IS_USED(MODULE_DISPLAY)
 #include "display.h"
@@ -31,6 +32,12 @@ int main(void)
     printf("app: interfaces have ipv6=[ ");
     netifs_print_ipv6(", ");
     printf(" ]\n");
+
+    /* Buffer to store command line input */
+    char buffer[SHELL_DEFAULT_BUFSIZE];
+
+    /* Start the shell */
+    shell_run(NULL, buffer, SHELL_DEFAULT_BUFSIZE);
 
     return 0;
 }
