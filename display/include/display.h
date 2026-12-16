@@ -12,9 +12,13 @@ extern "C" {
 void display_start(void);
 
 /**
- * @brief   Show "Pinged." in the center of the display
+ * @brief   Show @p text in the center of the display
+ *
+ * Safe to call from other threads; the label is updated on the display thread.
+ *
+ * @param[in] text  Null-terminated status text to display
  */
-void display_show_pinged(void);
+void display_set_status(const char *text);
 
 #ifdef __cplusplus
 }

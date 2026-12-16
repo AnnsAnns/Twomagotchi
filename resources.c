@@ -74,6 +74,13 @@ static int _handle_greeting_request(unicoap_message_t *message,
         return unicoap_send_response(message, ctx);
     }
 
+#if IS_USED(MODULE_DISPLAY)
+    char greeting[sizeof(GREETING_PREFIX) + 30 + sizeof(GREETING_SUFFIX)];
+    snprintf(greeting, sizeof(greeting), "%s%.*s%s",
+             GREETING_PREFIX, (int)res, name, GREETING_SUFFIX);
+    display_set_status(greeting);
+#endif
+
     UNICOAP_OPTIONS_ALLOC(options, 2);
 
     if (unicoap_options_set_content_format(&options, UNICOAP_FORMAT_TEXT) < 0) {
@@ -122,7 +129,7 @@ static int _handle_ping_request(unicoap_message_t *message,
     printf("app: %s /ping\n", unicoap_string_from_method(message->method));
 
 #if IS_USED(MODULE_DISPLAY)
-    display_show_pinged();
+    display_set_status("Pinged.");
 #endif
 
     unicoap_response_init_string(message, UNICOAP_STATUS_CONTENT, "Pinged.");
