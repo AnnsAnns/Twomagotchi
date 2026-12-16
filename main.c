@@ -10,28 +10,6 @@
 #include "display.h"
 #endif
 
-#if IS_USED(MODULE_UNICOAP_DRIVER_DTLS)
-#include "net/credman.h"
-#include "net/dsm.h"
-#include "net/sock/dtls/creds.h"
-#include "unicoap_example_dtls.h"
-
-#define EXAMPLE_DTLS_CREDENTIAL_TAG 42
-
-static const uint8_t psk_id_0[] = PSK_DEFAULT_IDENTITY;
-static const uint8_t psk_key_0[] = PSK_DEFAULT_KEY;
-static const credman_credential_t credential = {
-    .type = CREDMAN_TYPE_PSK,
-    .tag = EXAMPLE_DTLS_CREDENTIAL_TAG,
-    .params = {
-        .psk = {
-            .key = { .s = psk_key_0, .len = sizeof(psk_key_0) - 1, },
-            .id = { .s = psk_id_0, .len = sizeof(psk_id_0) - 1, },
-        }
-    },
-};
-#endif /* IS_USED(MODULE_UNICOAP_DRIVER_DTLS) */
-
 static int _handle_hello_request(unicoap_message_t *message,
                                  const unicoap_aux_t *aux,
                                  unicoap_request_context_t *ctx, void *arg)
@@ -53,7 +31,7 @@ UNICOAP_RESOURCE(hello) {
     .flags = UNICOAP_RESOURCE_FLAG_RELIABLE,
     .methods = UNICOAP_METHODS(UNICOAP_METHOD_GET, UNICOAP_METHOD_PUT,
                                UNICOAP_METHOD_POST),
-    .protocols = UNICOAP_PROTOCOLS(UNICOAP_PROTO_DTLS, UNICOAP_PROTO_UDP),
+    .protocols = UNICOAP_PROTOCOLS(UNICOAP_PROTO_UDP),
     .handler = _handle_hello_request,
     .handler_arg = NULL
 };
@@ -157,7 +135,7 @@ UNICOAP_RESOURCE(ping) {
     .path = UNICOAP_PATH("ping"),
     .flags = UNICOAP_RESOURCE_FLAG_RELIABLE,
     .methods = UNICOAP_METHODS(UNICOAP_METHOD_GET, UNICOAP_METHOD_POST),
-    .protocols = UNICOAP_PROTOCOLS(UNICOAP_PROTO_DTLS, UNICOAP_PROTO_UDP),
+    .protocols = UNICOAP_PROTOCOLS(UNICOAP_PROTO_UDP),
     .handler = _handle_ping_request,
     .handler_arg = NULL
 };
@@ -188,38 +166,6 @@ int main(void)
     printf("app: listening at ");
     unicoap_print_endpoint(&udp_local);
     printf("\n");
-#endif
-
-#if IS_USED(MODULE_UNICOAP_DRIVER_DTLS)
-    int res = credman_add(&credential);
-    if (res < 0 && res != CREDMAN_EXIST) {
-        printf("app: cannot add credential to system: %d\n", res);
-        return 1;
-    }
-
-    sock_dtls_t *dtls_socket = unicoap_transport_dtls_get_socket();
-    assert(dtls_socket);
-
-    unicoap_endpoint_t dtls_local = {
-        .proto = UNICOAP_PROTO_DTLS,
-    };
-
-    sock_udp_get_local(sock_dtls_get_udp_sock(dtls_socket),
-                       &dtls_local.dtls_ep);
-
-    printf("app: listening at ");
-    unicoap_print_endpoint(&dtls_local);
-    printf("\n");
-
-    if ((res = sock_dtls_add_credential(dtls_socket,
-                                        EXAMPLE_DTLS_CREDENTIAL_TAG)) < 0) {
-        printf("app: cannot add credential to DTLS sock: %d\n", res);
-        return 1;
-    }
-
-    printf("app: using credential: type=PSK id=%s key=%s\n",
-           (char *)credential.params.psk.id.s,
-           (char *)credential.params.psk.key.s);
 #endif
 
     printf("app: interfaces have ipv6=[ ");

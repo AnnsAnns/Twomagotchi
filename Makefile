@@ -58,9 +58,6 @@ USEMODULE += unicoap_client_uri
 # This module is needed for CoAP over UDP
 USEMODULE += unicoap_driver_udp
 
-# This module is needed for CoAP over DTLS
-USEMODULE += unicoap_driver_dtls
-
 # The Raspberry Pi border router `riot-raspi-4` runs radvd on lowpan0 with
 #   prefix  2001:67c:254:b0b2:affe:4000::/84
 #   address 2001:67c:254:b0b2:affe:4000::1
