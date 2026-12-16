@@ -2,9 +2,10 @@
 #include <stdio.h>
 
 #include "msg.h"
+#include "net/cord/common.h"
+#include "net/cord/ep_standalone.h"
 #include "net/netif.h"
 #include "net/unicoap.h"
-#include "rd.h"
 #include "shell.h"
 #include "ztimer.h"
 
@@ -15,16 +16,16 @@
 #define MAIN_QUEUE_SIZE     (8)
 static msg_t _main_msg_queue[MAIN_QUEUE_SIZE];
 
-static void _on_rd_event(rd_event_t event)
+static void _on_ep_event(cord_ep_standalone_event_t event)
 {
     switch (event) {
-        case RD_EVENT_REGISTERED:
+        case CORD_EP_REGISTERED:
             puts("RD endpoint event: now registered with a RD");
             break;
-        case RD_EVENT_DEREGISTERED:
+        case CORD_EP_DEREGISTERED:
             puts("RD endpoint event: dropped client registration");
             break;
-        case RD_EVENT_UPDATED:
+        case CORD_EP_UPDATED:
             puts("RD endpoint event: successfully updated client registration");
             break;
     }
@@ -60,10 +61,9 @@ int main(void)
     netifs_print_ipv6(", ");
     printf(" ]\n");
 
-    rd_set_event_cb(_on_rd_event);
+    cord_ep_standalone_reg_cb(_on_ep_event);
     printf("app: RD client ep=%s lt=%lus\n",
-           rd_get_ep(), (unsigned long)CONFIG_CORD_LT);
-    rd_start();
+           cord_common_get_ep(), (unsigned long)CONFIG_CORD_LT);
 
     /* Buffer to store command line input */
     char buffer[SHELL_DEFAULT_BUFSIZE];

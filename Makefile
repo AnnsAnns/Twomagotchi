@@ -40,10 +40,11 @@ CFLAGS += -DCONFIG_GNRC_IPV6_NIB_NUMOF=16
 CFLAGS += -DUNICOAP_STACK_SIZE='(THREAD_STACKSIZE_DEFAULT + 1024)'
 CFLAGS += -DCONFIG_UNICOAP_PDU_SIZE_MAX=256
 
-# CoRE Resource Directory endpoint module (built on unicoap)
-DIRS += rd
-USEMODULE += rd
-INCLUDES += -I$(CURDIR)/rd/include
+# CoRE Resource Directory endpoint (uses unicoap backend from RIOT fork)
+USEMODULE += cord_ep_standalone
+CFLAGS += -DCONFIG_CORD_EP_AUTO_DISCOVER=1
+CFLAGS += '-DCORD_EP_PREFIX="twomagotchi-"'
+CFLAGS += -DCORD_EP_SUFFIX_LEN=8
 ifndef CONFIG_CORD_LT
   CFLAGS += -DCONFIG_CORD_LT=60
 endif
