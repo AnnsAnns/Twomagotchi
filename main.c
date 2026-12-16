@@ -147,13 +147,6 @@ int main(void)
     display_start();
 #endif
 
-#if !IS_USED(MODULE_AUTO_INIT_UNICOAP)
-    if (unicoap_init() < 0) {
-        printf("app: failed to initialize unicoap\n");
-    }
-#endif
-
-#if IS_USED(MODULE_UNICOAP_DRIVER_UDP)
     sock_udp_t *udp_socket = unicoap_transport_udp_get_socket();
     assert(udp_socket);
 
@@ -166,16 +159,10 @@ int main(void)
     printf("app: listening at ");
     unicoap_print_endpoint(&udp_local);
     printf("\n");
-#endif
 
     printf("app: interfaces have ipv6=[ ");
     netifs_print_ipv6(", ");
     printf(" ]\n");
-
-#if !CONFIG_UNICOAP_CREATE_THREAD
-    printf("app: running unicoap loop on main thread\n");
-    unicoap_loop_run();
-#endif
 
     return 0;
 }

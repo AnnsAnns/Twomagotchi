@@ -7,40 +7,11 @@ BOARD ?= adafruit-feather-nrf52840-sense
 # This has to be the absolute path to the RIOT base directory:
 RIOTBASE ?= $(CURDIR)/RIOT
 
-# Include the board-specific display configuration header
-INCLUDES += -I$(CURDIR)/inc
-
-# Include packages that pull up and auto-init the link layer.
-# NOTE: 6LoWPAN will be included if IEEE802.15.4 devices are present
+# GNRC IPv6 / 6LoWPAN networking
 USEMODULE += netdev_default
-
-# use GNRC by default
-LWIP_IPV4 ?= 0
-LWIP_IPV6 ?= 0
-
-ifeq (,$(filter 1, $(LWIP_IPV4) $(LWIP_IPV6)))
-  USEMODULE += auto_init_gnrc_netif
-  # Specify the mandatory networking modules
-  USEMODULE += gnrc_ipv6_default
-  # Additional networking modules that can be dropped if not needed
-  USEMODULE += gnrc_icmpv6_echo
-else
-  ifeq (1,$(LWIP_IPV4))
-    USEMODULE += ipv4_addr
-
-    USEMODULE += lwip_arp
-    USEMODULE += lwip_ipv4
-    USEMODULE += lwip_dhcp_auto
-    CFLAGS += -DETHARP_SUPPORT_STATIC_ENTRIES=1
-  endif
-
-  ifeq (1,$(LWIP_IPV6))
-    USEMODULE += ipv6_addr
-
-    USEMODULE += lwip_ipv6
-    USEMODULE += lwip_ipv6_autoconfig
-  endif
-endif
+USEMODULE += auto_init_gnrc_netif
+USEMODULE += gnrc_ipv6_default
+USEMODULE += gnrc_icmpv6_echo
 
 # Import unicoap
 USEMODULE += unicoap
@@ -54,8 +25,7 @@ USEMODULE += unicoap_server_resource_declarations
 USEMODULE += unicoap_client
 # URI support for client requests
 USEMODULE += unicoap_client_uri
-
-# This module is needed for CoAP over UDP
+# CoAP over UDP transport
 USEMODULE += unicoap_driver_udp
 
 # The Raspberry Pi border router `riot-raspi-4` runs radvd on lowpan0 with
@@ -76,6 +46,7 @@ USE_DISPLAY ?= $(if $(filter adafruit-feather-nrf52840-sense,$(BOARD)),1,0)
 ifeq (1,$(USE_DISPLAY))
   DIRS += display
   USEMODULE += display
+  INCLUDES += -I$(CURDIR)/inc
   INCLUDES += -I$(CURDIR)/display/include
   USEMODULE += disp_dev
   USEMODULE += ili9341

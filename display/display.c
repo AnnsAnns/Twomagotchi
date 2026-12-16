@@ -7,7 +7,6 @@
 #include "ztimer.h"
 
 #include "lvgl/lvgl.h"
-#include "lvgl_riot.h"
 
 #include "net/netif.h"
 #include "net/ipv6/addr.h"
