@@ -11,6 +11,7 @@
 #include <limits.h>
 #include <string.h>
 
+#include "bitfield.h"
 #include "container.h"
 #include "fmt.h"
 
@@ -35,6 +36,7 @@
 /** What the last frame has shown, to find out what has changed */
 static struct {
     snake_match_t match;
+    BITFIELD(trampled, SNAKE_CELLS);    /**< cells without plants */
     uint32_t fruit_since[SNAKE_FRUITS]; /**< time when a fruit appeared */
     lv_area_t fruit[SNAKE_FRUITS];
     lv_area_t count;
@@ -111,6 +113,9 @@ static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
             continue;
         }
         ui_sprite(ctx, &art_grass[match->seed % 3], x, y, cell & 1, false);
+        if (bf_isset(_last.trampled, cell)) {
+            continue;
+        }
         /* every meadow has its own plants */
         unsigned hash = ((cell * 73 + match->seed * 31) * 2654435761U) >> 24;
         if (hash < 9) {
@@ -124,6 +129,7 @@ static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
 
 static void _draw_hedge(lv_draw_ctx_t *ctx)
 {
+    ui_box(ctx, UI_FIELD_X, UI_FIELD_Y, UI_WIDTH - 2 * UI_FIELD_X, 5, 0, UI_SHADE, LV_OPA_40);
     ui_box(ctx, 0, 0, UI_WIDTH, UI_FIELD_Y, 0, UI_RGB(0x8fd2f7), LV_OPA_COVER);
     for (int x = 14; x < UI_WIDTH; x += 58) {
         ui_sprite(ctx, art_grove, x, UI_FIELD_Y - 14, 0, x & 2);
@@ -135,15 +141,15 @@ static void _draw_hedge(lv_draw_ctx_t *ctx)
                side ? UI_FIELD_X : 12, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
     }
     for (int i = 0; i <= UI_WIDTH / 20; i++) {
-        ui_sprite(ctx, &art_bush[(i % 3) == 1], i * 20, UI_FIELD_Y - 8, 0, i & 1);
+        ui_sprite(ctx, &art_bush[(i % 3) == 1], i * 20, UI_FIELD_Y - 8, 0, false);
     }
     for (int i = 0; i <= (int)SNAKE_GRID_H; i++) {
         int y = UI_FIELD_Y + 4 + i * ART_CELL;
-        ui_sprite(ctx, &art_bush[(i % 4) == 2], -4, y, 0, i & 1);
-        ui_sprite(ctx, &art_bush[(i % 4) == 0], UI_WIDTH + 3, y, 0, i & 1);
+        ui_sprite(ctx, &art_bush[(i % 4) == 2], -4, y, 0, false);
+        ui_sprite(ctx, &art_bush[(i % 4) == 0], UI_WIDTH + 3, y, 0, false);
     }
     for (int i = 0; i <= UI_WIDTH / 20; i++) {
-        ui_sprite(ctx, &art_bush[(i % 4) == 3], i * 20, UI_HEIGHT + 5, 0, i & 1);
+        ui_sprite(ctx, &art_bush[(i % 4) == 3], i * 20, UI_HEIGHT + 5, 0, false);
     }
 }
 
@@ -324,6 +330,7 @@ static void _enter(ui_t *ui)
 {
     ui->played = true;
     memset(&_last, 0, sizeof(_last));
+    snake_mark(&ui->session.match, _last.trampled);
     _last.number = UINT8_MAX;
     ui_snake_reset();
 }
@@ -352,6 +359,10 @@ static void _frame(ui_t *ui)
         const snake_t *before = &_last.match.players[i];
 
         ui_snake_frame(ui, i);
+        if (snake_moved(match, i)) {
+            /* the head still hides the cell that it leaves */
+            bf_set(_last.trampled, snake_neighbor(snake->head, snake_trail(snake, 0)));
+        }
         if (_alive(&_last.match, i) && !_alive(match, i)) {
             /* between the head and what it has hit */
             ui_effect(ui, art_puff,
