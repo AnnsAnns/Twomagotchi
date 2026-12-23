@@ -219,9 +219,8 @@ def shadow():
 
 
 def leaf(c, x, y, angle):
-    c.ellipse(x, y, 2.5, 1.3, "#6cbf47", angle=angle)
-    dx, dy = 1.6 * math.cos(math.radians(angle)), 1.6 * math.sin(math.radians(angle))
-    c.stroke([(x - dx, y - dy), (x + dx, y + dy)], 0.5, LEAF_DARK, 0.7)
+    """Leaf of a fruit, bright with a dark line because the grass is green, too"""
+    c.put(Canvas(c.w, c.h).ellipse(x, y, 2.6, 1.4, "#b4ea62", angle=angle).outline(0.7, "#22572f"))
 
 
 def fruit(kind):
@@ -239,9 +238,9 @@ def fruit(kind):
         line = "#9c4a0c"
     elif kind == "pear":
         c.blob([(9, 3.6), (11.2, 5.4), (12, 8.4), (14.4, 11.6), (12.6, 15.4), (9, 16),
-                (5.4, 15.4), (3.6, 11.6), (6, 8.4), (6.8, 5.4)], "#f4e34f")
-        c.shade(1.5, 3, "#c3a424", 0.8, 1.3)
-        line = "#7a6512"
+                (5.4, 15.4), (3.6, 11.6), (6, 8.4), (6.8, 5.4)], "#fbdc48")
+        c.shade(1.5, 3, "#dd9c1c", 0.8, 1.3)
+        line = "#85560f"
     elif kind == "peach":
         c.blob([(9, 5.4), (13, 5.2), (15.2, 9), (13, 13.6), (9, 16), (5, 13.6), (2.8, 9),
                 (5, 5.2)], "#ffb99a")
@@ -264,7 +263,7 @@ def fruit(kind):
         c.ellipse(6.2, 8.4 if kind != "pear" else 10.6, 1.5, 1.8, "#ffffff", 0.8, angle=25)
         c.stroke([(9, 5.2 if kind != "pear" else 4), (9.6, 2.6 if kind != "pear" else 1.6)],
                  1.1, BARK_DARK)
-        leaf(c, 12, 3.2 if kind != "pear" else 2.4, -18)
+        leaf(c, 13, 3.2 if kind != "pear" else 2.4, -18)
     return c
 
 
