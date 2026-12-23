@@ -48,7 +48,7 @@ SCRIPTS = {
         strip countdown 4 99; run 2500; strip eat 8 66
     """,
     "solo": """
-        seed 9; run 1000; snake ok; run 400; snake ok; run 9000; shot result_solo
+        seed 9; run 1000; snake ok; run 600; snake ok; run 9000; shot result_solo
     """,
     # frames of a match with four snakes
     "load": """
@@ -66,13 +66,13 @@ SCRIPTS = {
         seed 4; run 300; snake down; snake ok; run 8500; check 14000
     """,
     "check_solo": """
-        seed 5; run 300; snake ok; run 400; snake ok; check 10400; snake ok; check 1400
+        seed 5; run 300; snake ok; run 600; snake ok; check 10400; snake ok; check 1400
     """,
     # a guest that misses messages of the host, and a lobby that nobody can see
     "check_loss": """
         seed 6; run 300; snake down; snake ok; run 12000; lose 1; check 900; lose 2; check 900
         lose 1; check 900; lose 5; check 900; lose 20; check 900; lose 200; check 3000
-        snake back; check 400; snake up; snake ok; run 400; snake ok; run 9000; snake ok
+        snake back; check 400; snake up; snake ok; run 600; snake ok; run 9000; snake ok
         snake ok; check 2000
     """,
 }

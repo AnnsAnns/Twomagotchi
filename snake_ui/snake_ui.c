@@ -16,7 +16,7 @@
 
 #include "ui.h"
 
-#define REVEAL_WIDTH    (16)    /**< pixels per frame when a scene opens */
+#define REVEAL_WIDTH    (10)    /**< pixels per frame when a scene opens */
 
 const char *const ui_names[SNAKE_PLAYERS_MAX] = { "Ember", "Brook", "Honey", "Plum" };
 

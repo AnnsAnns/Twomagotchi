@@ -90,10 +90,12 @@ void ui_effects_draw(lv_draw_ctx_t *ctx, const art_sprite_t *pictures)
     }
 }
 
-/* breathing: the head slowly moves up and down by one pixel */
+/* breathing: the heads slowly move up and down by one pixel, one after the other */
 static int _head_y(const ui_t *ui, unsigned player, int y)
 {
-    return y - FACE_Y + ((ui->now / BREATH_MS + player) & 1);
+    unsigned time = ui->now + player * BREATH_MS / SNAKE_PLAYERS_MAX;
+
+    return y - FACE_Y + ((time / BREATH_MS) & 1);
 }
 
 static unsigned _mood(const ui_t *ui, unsigned player, bool talks)

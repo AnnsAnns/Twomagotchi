@@ -34,10 +34,10 @@ static lv_area_t _logo[ART_LOGO_LEN];
 static lv_area_t _cursor;
 static unsigned _selected;
 
-/* one letter after the other jumps */
+/* one letter after the other jumps, more at once would take too long to draw */
 static int _logo_y(const ui_t *ui, unsigned letter)
 {
-    int time = ((ui->now - ui->since) / 32 - letter * 5) % 128;
+    int time = ((ui->now - ui->since) / 32 - letter * 14) % 128;
 
     return LOGO_Y - ((time < 14) ? time * (14 - time) / 7 : 0);
 }

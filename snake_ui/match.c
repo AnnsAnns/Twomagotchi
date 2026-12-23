@@ -22,6 +22,9 @@
 #define BADGE_Y         (4)
 #define BADGE_W         (76)
 #define BADGE_H         (24)
+#define SCORE_X         (48)        /**< center of the score in a badge */
+#define SCORE_Y         (BADGE_Y + 5)
+#define SCORE_W         (26)        /**< width of three digits */
 #define COUNT_Y         (96)
 #define COUNT_STEPS     (5U)        /**< steps per number of the countdown */
 #define GO_MS           (900U)      /**< time to show "Go!" */
@@ -68,7 +71,8 @@ static int _count_y(const ui_t *ui)
     static const int8_t fall[] = { -14, -8, -2, 3, 1 };
     unsigned time = (ui->now - _last.count_since) / 33;
 
-    return COUNT_Y + ((time < ARRAY_SIZE(fall)) ? fall[time] : 0);
+    /* "Go!" does not fall: all snakes start to move in the same frame */
+    return COUNT_Y + (((time < ARRAY_SIZE(fall)) && (_last.number > 0)) ? fall[time] : 0);
 }
 
 /* the badges of all players are in the center */
@@ -187,7 +191,7 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
                LV_OPA_COVER);
         ui_sprite(ctx, &art_head[alive ? ART_MOOD_AWAKE : ART_MOOD_DIZZY], x + 14, BADGE_Y + 12,
                   i, false);
-        ui_text_center(ctx, x + 48, BADGE_Y + 5, UI_INK, score);
+        ui_text_center(ctx, x + SCORE_X, SCORE_Y, UI_INK, score);
     }
 }
 
@@ -275,12 +279,13 @@ static void _frame_count(ui_t *ui)
              && ((_last.number > 0) || (ui->now - _last.count_since < GO_MS))) {
         number = 0;
     }
-    if (number != _last.number) {
+    bool changed = number != _last.number;
+    if (changed) {
         _last.number = number;
         _last.count_since = ui->now;
     }
     const art_sprite_t *sprite = (number != UINT8_MAX) ? &art_count[number] : NULL;
-    if (!sprite || (_last.count.y1 != _count_y(ui))) {
+    if (!sprite || changed || (_last.count.y1 != _count_y(ui))) {
         ui_dirty_sprite(ui, &_last.count, sprite,
                         sprite ? (UI_WIDTH - sprite->width) / 2 : 0, _count_y(ui));
     }
@@ -388,9 +393,11 @@ static void _frame(ui_t *ui)
                 _last.crashed = ui->now;
             }
         }
-        if ((snake->score != before->score)
-            || ((snake->flags ^ before->flags) & SNAKE_FLAG_ALIVE)) {
+        if ((snake->flags ^ before->flags) & SNAKE_FLAG_ALIVE) {
             ui_dirty(ui, _badge_x(ui, i), BADGE_Y, BADGE_W, BADGE_H + 2);
+        }
+        else if (snake->score != before->score) {
+            ui_dirty(ui, _badge_x(ui, i) + SCORE_X - SCORE_W / 2, SCORE_Y, SCORE_W, UI_LINE);
         }
     }
     _frame_fruits(ui);
