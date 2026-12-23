@@ -22,8 +22,11 @@
 
 #define WIDTH           (320)
 #define HEIGHT          (240)
-#define PIXEL_US        (2)     /**< the SPI bus transfers 16 bit with 8 MHz */
-#define AREA_US         (60)    /**< time to set up the transfer of an area */
+
+/* time to draw and send a frame, measured on the board */
+#define FRAME_US        (1000)  /**< time for each frame */
+#define AREA_US         (600)   /**< time for each area */
+#define PIXEL_NS        (3600)  /**< time for each pixel */
 
 static bool _window;                        /* play in a window, or only run scripts */
 static uint32_t _now;                       /* current time in milliseconds */
@@ -35,9 +38,9 @@ static struct {
     uint32_t pixels;
     uint32_t areas;
     uint32_t areas_max;                     /* LVGL can only handle LV_INV_BUF_SIZE */
-    uint32_t busy;                          /* all transfers in microseconds */
-    uint32_t busy_max;                      /* longest transfer in microseconds */
-    uint32_t busy_time;                     /* time of the longest transfer */
+    uint32_t busy;                          /* time for all frames in microseconds */
+    uint32_t busy_max;                      /* longest frame in microseconds */
+    uint32_t busy_time;                     /* time of the longest frame */
 } _stats;
 
 int __real_snake_session_update(snake_session_t *session, uint32_t now);
@@ -97,7 +100,8 @@ static void _frame(void)
     _now += CONFIG_SNAKE_UI_FRAME_MS;
     lv_timer_handler();
 
-    uint32_t busy = (_stats.pixels - pixels) * PIXEL_US + (_stats.areas - areas) * AREA_US;
+    uint32_t busy = FRAME_US + (_stats.areas - areas) * AREA_US
+                  + (_stats.pixels - pixels) * PIXEL_NS / 1000;
     _stats.frames++;
     _stats.late += (busy > CONFIG_SNAKE_UI_FRAME_MS * 1000);
     _stats.busy += busy;
@@ -189,7 +193,7 @@ static int _cmd_stats(int argc, char **argv)
     uint32_t frames = LV_MAX(_stats.frames, 1);
 
     printf("stats: %lu frames, %lu late, %lu pixels in %lu (max. %lu) areas per frame, "
-           "bus: %lu us on average, %lu us at most (at %lu ms)\n",
+           "%lu us on average, %lu us at most (at %lu ms)\n",
            (unsigned long)_stats.frames, (unsigned long)_stats.late,
            (unsigned long)(_stats.pixels / frames), (unsigned long)(_stats.areas / frames),
            (unsigned long)_stats.areas_max, (unsigned long)(_stats.busy / frames),
@@ -222,7 +226,7 @@ static const shell_command_t _commands[] = {
     { "lose", "let the display miss the next <number> steps of the match", _cmd_lose },
     { "say", "show \"<text>\" in the speech bubble", _cmd_say },
     { "seed", "set the <number> that all random events depend on", _cmd_seed },
-    { "stats", "print and reset the load of the display bus", _cmd_stats },
+    { "stats", "print and reset the time that the board needs for the frames", _cmd_stats },
     { "check", "like run, but save partial.ppm and complete.ppm if they differ", _cmd_check },
     { NULL, NULL, NULL }
 };

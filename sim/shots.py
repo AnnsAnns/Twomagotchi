@@ -50,7 +50,7 @@ SCRIPTS = {
     "solo": """
         seed 9; run 1000; snake ok; run 400; snake ok; run 9000; shot result_solo
     """,
-    # load of the bus with four snakes
+    # frames of a match with four snakes
     "load": """
         seed 2; run 300; snake ok; run 6400; snake ok; run 1000; stats; run 2000; stats
         run 6000; stats
