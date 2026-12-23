@@ -116,6 +116,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
         }
     }
     ui_effects_draw(ctx, art_puff);
+    ui_butterfly_draw(ctx);
     ui_bubble_draw(ui, ctx, 0, ui->session.host ? "OK: start" : "Hold OK: leave");
 }
 

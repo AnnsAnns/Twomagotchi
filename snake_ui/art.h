@@ -76,6 +76,7 @@ extern const art_sprite_t art_grove[];      /**< trees at the horizon */
 extern const art_sprite_t art_house[];      /**< home of the snakes */
 extern const art_sprite_t art_balloon[];    /**< balloon with a present */
 extern const art_sprite_t art_cloud[];      /**< cloud in the sky */
+extern const art_sprite_t art_butterfly[];  /**< wings open and half closed */
 extern const art_sprite_t art_stump[];      /**< seat for a resting snake */
 extern const art_sprite_t art_shadow[];     /**< shadow below a fruit */
 extern const art_sprite_t art_fruit[];      /**< SNAKE_FRUIT_KINDS pictures */

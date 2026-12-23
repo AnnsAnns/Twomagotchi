@@ -134,6 +134,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
                  me ? "win" : "wins");
     }
     ui_banner(ctx, title, ui_colors[LV_MAX(winner, 0)]);
+    ui_butterfly_draw(ctx);
     ui_bubble_draw(ui, ctx, LV_MAX(winner, 0),
                    ui->session.host ? "OK: go on" : "Hold OK: leave");
 }

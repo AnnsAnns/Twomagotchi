@@ -18,6 +18,8 @@
 #define HAZE        (16)        /**< pixels below the horizon that look pale */
 #define CURVE_SHIFT (11)        /**< the meadow drops by x^2 / 2^CURVE_SHIFT */
 #define DRIFT_MS    (180U)      /**< time to move a cloud by one pixel */
+#define FLY_MS      (60U)       /**< time for one degree of the way of the butterfly */
+#define FLAP_MS     (100U)      /**< time between two movements of its wings */
 
 static const lv_color_t _sky_top = ART_RGB(0x74c4f5);
 static const lv_color_t _sky_bottom = ART_RGB(0xe6f8fd);
@@ -46,6 +48,20 @@ static const thing_t _standing[] = {
 static const int16_t _groves[] = { 38, 62, 119, 186, 208, 252, 281 };
 
 static ui_actor_t _actors[ARRAY_SIZE(_drifting)];
+static ui_actor_t _butterfly;
+
+/* the butterfly flutters along the horizon, above the text of the menu */
+static void _frame_butterfly(const ui_t *ui)
+{
+    int time = ui->now / FLY_MS;
+    int turn = time % 360;
+    int x = 120 * lv_trigo_sin(turn) + 24 * lv_trigo_sin(5 * time % 360);
+    int y = 10 * lv_trigo_sin(2 * turn) + 4 * lv_trigo_sin(11 * time % 360);
+
+    ui_actor_frame(ui, &_butterfly, &art_butterfly[(ui->now / FLAP_MS) & 1],
+                   UI_WIDTH / 2 + x / LV_TRIGO_SIN_MAX, HORIZON - 2 + y / LV_TRIGO_SIN_MAX, 0,
+                   (turn > 90) && (turn < 270));
+}
 
 void ui_meadow_frame(const ui_t *ui)
 {
@@ -55,6 +71,7 @@ void ui_meadow_frame(const ui_t *ui)
 
         ui_actor_frame(ui, &_actors[i], _drifting[i].sprite, x - 30, _drifting[i].y, 0, false);
     }
+    _frame_butterfly(ui);
 }
 
 /* two colors per row hide the steps between the few blue tones of the display */
@@ -122,4 +139,9 @@ void ui_meadow_draw(lv_draw_ctx_t *ctx)
         const thing_t *thing = &_standing[i];
         ui_sprite(ctx, thing->sprite, thing->x, thing->y, 0, false);
     }
+}
+
+void ui_butterfly_draw(lv_draw_ctx_t *ctx)
+{
+    ui_actor_draw(ctx, &_butterfly);
 }

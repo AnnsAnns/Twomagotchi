@@ -36,6 +36,7 @@ SPRITES = [
     ("balloon", (11, 22), True, [[(art.balloon,)]]),
     ("grove", (20, 14), True, [[(art.grove,)]]),
     ("cloud", (29, 12), True, [[(art.cloud,)]]),
+    ("butterfly", (8, 7), True, [[(art.butterfly, width)] for width in (1, 0.5)]),
     ("stump", (28, 9), True, [[(art.stump,)]]),
     ("shadow", (8, 3), True, [[(art.shadow,)]]),
     ("fruit", (9, 10), False, [[(art.fruit, kind)] for kind in FRUITS]),

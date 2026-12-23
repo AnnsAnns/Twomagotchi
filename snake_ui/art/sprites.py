@@ -211,6 +211,18 @@ def cloud():
     return c.shade(0, 5, "#b9def5", 0.9, 1.6)
 
 
+def butterfly(width):
+    """Flies to the right, a smaller width closes the wings"""
+    c = Canvas(16, 14)
+    for x, y, rx, ry, angle in ((2.9, 4.4, 2.7, 3.7, 38), (-2.9, 4.8, 2.7, 3.7, -38),
+                                (1.9, 9.6, 2, 2.3, -20), (-2.1, 9.8, 2, 2.3, 20)):
+        wing = 7.7 + x * width, y, rx * width, ry
+        c.ellipse(*wing, "#ffffff", angle=angle * width)
+        c.ellipse(wing[0], y - 0.3, wing[2] * 0.5, ry * 0.5, "#8fd0ff", 0.9, True, 0.3, angle)
+    c.outline(0.7, "#3c6fb4")
+    return c.stroke([(7, 10.4), (8.4, 5.2)], 1.3, "#4a3040")
+
+
 # things ---------------------------------------------------------------------
 
 

@@ -84,6 +84,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
         ui_text(ctx, MENU_X + 30, y + 4, UI_INK, _entries[i], UINT_MAX);
     }
     ui_actor_draw(ctx, &_cursor);
+    ui_butterfly_draw(ctx);
     ui_bubble_draw(ui, ctx, 0, "Press OK");
 }
 
