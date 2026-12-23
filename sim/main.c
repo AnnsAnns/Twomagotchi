@@ -145,6 +145,21 @@ static int _cmd_shot(int argc, char **argv)
 
 /* Each frame only draws what has changed. The result has to be the same as if the
  * whole display was drawn again. */
+/* press a key about twice per second, and sometimes miss some steps of the match */
+static void _press_random_key(void)
+{
+    uint32_t value = random_uint32();
+    unsigned key = (value >> 8) % 32;
+
+    if ((value % 16) == 0) {
+        /* mostly directions, because all other keys end the match */
+        snake_ui_key((key <= SNAKE_KEY_BACK) ? key : key % 4);
+    }
+    if ((value % 256) == 1) {
+        _lost = key % 6;
+    }
+}
+
 static int _cmd_check(int argc, char **argv)
 {
     static lv_color_t before[HEIGHT * WIDTH];
@@ -155,6 +170,9 @@ static int _cmd_check(int argc, char **argv)
     while ((int32_t)(end - _now) > 0) {
         lv_area_t area = { .x1 = WIDTH, .y1 = HEIGHT, .x2 = -1, .y2 = -1 };
 
+        if (argc > 2) {
+            _press_random_key();
+        }
         memcpy(before, _screen, sizeof(before));
         _frame();
         memcpy(partial, _screen, sizeof(partial));

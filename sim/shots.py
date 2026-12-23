@@ -78,6 +78,11 @@ SCRIPTS = {
     """,
 }
 
+
+# random keys find what the other scripts miss, "random_<seed>" also works for other seeds
+RANDOM = ["random_%d" % seed for seed in range(8)]
+RANDOM_SCRIPT = "seed %s; run 300; snake ok; run 600; snake ok; check 20000 random"
+
 # answers of the simulator that are worth to be shown, and those that mean an error
 GOOD = ("stats:", "changed:", "check: 0 ")
 BAD = ("check:", "shell:", "usage:", "cannot")
@@ -170,7 +175,9 @@ def main():
     for path in glob.glob(os.path.join(out, "*_wrong.png")):
         os.remove(path)
     with ThreadPoolExecutor() as pool:
-        jobs = [pool.submit(play, elf, out, name, SCRIPTS[name]) for name in names or SCRIPTS]
+        jobs = [pool.submit(play, elf, out, name, RANDOM_SCRIPT % name[len("random_"):]
+                            if name.startswith("random_") else SCRIPTS[name])
+                for name in names or [*SCRIPTS, *RANDOM]]
         for job in jobs:
             for line in job.result():
                 print(line)
