@@ -159,15 +159,16 @@ void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
             lv_color_t color, lv_opa_t opa);
 
 /**
- * @brief   Draw a tag with a tip that points down to a snake
+ * @brief   Draw a tag with a tip that points to a snake
  *
  * @param[in] ctx       drawing context
  * @param[in] x         center
  * @param[in] y         upper border
  * @param[in] w         width
  * @param[in] color     color of the background
+ * @param[in] below     the tag is below the snake, so the tip points up
  */
-void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color);
+void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color, bool below);
 
 /**
  * @brief   Draw a banner in the sky, @p color is its border
@@ -253,6 +254,10 @@ void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
  * @brief   Draw the head of a snake on the field
  */
 void ui_snake_head(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+
+/** @brief Steps to the neighbor in each direction, see @ref snake_dir_t */
+extern const int8_t ui_dir_x[4];
+extern const int8_t ui_dir_y[4];    /**< @copydoc ui_dir_x */
 
 /**
  * @brief   Get the center of a head on the field

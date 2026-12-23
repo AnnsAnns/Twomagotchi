@@ -108,7 +108,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
         if (_places[i].visible) {
             ui_coil_draw(ui, ctx, i, PLACE_X(i), PLACE_Y + 4, i == 0, false);
             ui_tag(ctx, PLACE_X(i), NAME_Y, NAME_W,
-                   (i == ui->session.me) ? UI_YELLOW : UI_CREAM);
+                   (i == ui->session.me) ? UI_YELLOW : UI_CREAM, false);
             ui_text_center(ctx, PLACE_X(i), NAME_Y + 2, ui_colors[i], ui_names[i]);
         }
     }

@@ -33,10 +33,10 @@ static struct {
     uint8_t cell;       /**< cell of the head */
 } _last[SNAKE_PLAYERS_MAX];
 
-static const int8_t _dir_x[] = {
+const int8_t ui_dir_x[] = {
     [SNAKE_UP] = 0, [SNAKE_RIGHT] = 1, [SNAKE_DOWN] = 0, [SNAKE_LEFT] = -1
 };
-static const int8_t _dir_y[] = {
+const int8_t ui_dir_y[] = {
     [SNAKE_UP] = -1, [SNAKE_RIGHT] = 0, [SNAKE_DOWN] = 1, [SNAKE_LEFT] = 0
 };
 
@@ -70,8 +70,8 @@ void ui_snake_position(const ui_t *ui, unsigned player, int *x, int *y)
     snake_dir_t back = snake_trail(snake, 0);
     int distance = ART_CELL - _progress(ui, player);
 
-    *x = ui_cell_x(snake->head) + ART_CELL / 2 + _dir_x[back] * distance;
-    *y = ui_cell_y(snake->head) + ART_CELL / 2 + _dir_y[back] * distance;
+    *x = ui_cell_x(snake->head) + ART_CELL / 2 + ui_dir_x[back] * distance;
+    *y = ui_cell_y(snake->head) + ART_CELL / 2 + ui_dir_y[back] * distance;
 }
 
 static void _draw_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, bool shadow)
@@ -112,19 +112,28 @@ void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player)
     }
 }
 
+/* the head looks ahead, and during the countdown to where the player wants to go */
+static snake_dir_t _look(const ui_t *ui, unsigned player)
+{
+    const snake_t *snake = _snake(ui, player);
+
+    return (ui->session.match.phase == SNAKE_COUNTDOWN) ? (snake_dir_t)snake->dir
+                                                        : snake_opposite(snake_trail(snake, 0));
+}
+
 /* the tongue flicks from time to time, but not when the snake looks away */
 static bool _tongue(const ui_t *ui, unsigned player, int *x, int *y)
 {
     const snake_t *snake = _snake(ui, player);
-    snake_dir_t dir = snake_opposite(snake_trail(snake, 0));
+    snake_dir_t dir = _look(ui, player);
 
     if (!snake->len || !(snake->flags & SNAKE_FLAG_ALIVE) || (dir == SNAKE_UP)
         || (((ui->now / 256 + player * 3) % 11) != 0)) {
         return false;
     }
     ui_snake_position(ui, player, x, y);
-    *x += _dir_x[dir] * 14;
-    *y += _dir_y[dir] * 10 + 3;
+    *x += ui_dir_x[dir] * 14;
+    *y += ui_dir_y[dir] * 10 + 3;
     return true;
 }
 
@@ -135,7 +144,7 @@ static unsigned _head_picture(const ui_t *ui, unsigned player)
         [SNAKE_DOWN] = ART_LOOK_DOWN, [SNAKE_LEFT] = ART_LOOK_SIDE,
     };
     const snake_t *snake = _snake(ui, player);
-    snake_dir_t dir = snake_opposite(snake_trail(snake, 0));
+    snake_dir_t dir = _look(ui, player);
 
     if (!(snake->flags & SNAKE_FLAG_ALIVE)) {
         /* turn to the viewer to show the dizzy face */
@@ -159,7 +168,7 @@ static unsigned _head_picture(const ui_t *ui, unsigned player)
 void ui_snake_head(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player)
 {
     const snake_t *snake = _snake(ui, player);
-    snake_dir_t dir = snake_opposite(snake_trail(snake, 0));
+    snake_dir_t dir = _look(ui, player);
     bool mirror = (dir == SNAKE_LEFT) && (snake->flags & SNAKE_FLAG_ALIVE);
     int x, y;
 
@@ -232,7 +241,7 @@ void ui_snake_frame(const ui_t *ui, unsigned player)
         return;
     }
     bool tongue = _tongue(ui, player, &x, &y);
-    if (tongue && (to == SNAKE_LEFT)) {
+    if (tongue && (_look(ui, player) == SNAKE_LEFT)) {
         x += 2 * art_tongue->x + 1 - art_tongue->width;     /* it is mirrored */
     }
     ui_dirty_sprite(ui, &_last[player].tongue, tongue ? art_tongue : NULL, x, y);

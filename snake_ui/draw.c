@@ -139,11 +139,13 @@ void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
     lv_draw_rect(ctx, &dsc, &area);
 }
 
-void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color)
+void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color, bool below)
 {
-    ui_box(ctx, x - w / 2, y, w, UI_TAG_H - 4, LV_RADIUS_CIRCLE, color, LV_OPA_COVER);
+    ui_box(ctx, x - w / 2, y + (below ? 4 : 0), w, UI_TAG_H - 4, LV_RADIUS_CIRCLE, color,
+           LV_OPA_COVER);
     for (int i = 0; i < 4; i++) {
-        ui_box(ctx, x - 4 + i, y + UI_TAG_H - 4 + i, 8 - 2 * i, 1, 0, color, LV_OPA_COVER);
+        ui_box(ctx, x - 4 + i, y + (below ? 3 - i : UI_TAG_H - 4 + i), 8 - 2 * i, 1, 0, color,
+               LV_OPA_COVER);
     }
 }
 

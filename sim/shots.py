@@ -34,7 +34,8 @@ SCRIPTS = {
     "match": """
         run 1000; snake ok; run 6400; snake ok; run 1000; shot match_countdown; stats
         run 2300; shot match_start; strip match_move 6 66
-        run 1500; snake down; run 2000; shot match_run; run 4000; stats; shot match_later
+        snake down; run 700; snake right; run 860; shot match_run; run 1600; shot match_crash
+        run 4000; stats; shot match_later
         run 20000; shot match_end; stats
     """,
     "result": """

@@ -3,7 +3,7 @@
  * @{
  *
  * @file
- * @brief       Match scene: field, fruits, scores and the result
+ * @brief       Match scene: field, snakes, fruits and scores
  *
  * @}
  */
@@ -16,7 +16,7 @@
 
 #include "ui.h"
 
-#define BADGE_X(player) (5 + (int)(player) * 78)
+#define BADGE_PITCH     (78)
 #define BADGE_Y         (4)
 #define BADGE_W         (76)
 #define BADGE_H         (24)
@@ -26,6 +26,10 @@
 #define VIBRATE_GO_MS   (200U)      /**< time to vibrate at the start */
 #define VIBRATE_EAT_MS  (80U)       /**< time to vibrate for each fruit */
 #define VIBRATE_OUCH_MS (400U)      /**< time to vibrate after a crash */
+#define MARKER_W        (46)
+#define OUCH_MS         (1500U)     /**< time to show where the own snake has crashed */
+#define HINT_Y          (217)
+#define HINT_W          (90)
 #define RESULT_STEPS    (6U)        /**< steps between the end and the result */
 
 /** What the last frame has shown, to find out what has changed */
@@ -36,6 +40,9 @@ static struct {
     lv_area_t count;
     lv_area_t marker;
     uint32_t count_since;               /**< time when the number appeared */
+    uint32_t crashed;                   /**< time when the own snake has crashed */
+    const char *mark;                   /**< text at the own snake, NULL for none */
+    bool hint;                          /**< tells that the player can go on */
     uint8_t number;                     /**< picture of the countdown, 0xff for none */
 } _last;
 
@@ -61,10 +68,33 @@ static int _count_y(const ui_t *ui)
     return COUNT_Y + ((time < ARRAY_SIZE(fall)) ? fall[time] : 0);
 }
 
-static void _marker_position(const ui_t *ui, int *x, int *y)
+/* the badges of all players are in the center */
+static int _badge_x(const ui_t *ui, unsigned player)
 {
+    int joined = snake_count(&ui->session.match, SNAKE_FLAG_JOINED);
+
+    return (UI_WIDTH - joined * BADGE_PITCH) / 2 + 1 + (int)player * BADGE_PITCH;
+}
+
+static bool _alive(const snake_match_t *match, unsigned player)
+{
+    return match->players[player].flags & SNAKE_FLAG_ALIVE;
+}
+
+/* center and upper border of the marker, returns true if it is below the head to
+ * keep the badges visible */
+static bool _marker_position(const ui_t *ui, int *x, int *y)
+{
+    int bounce = ((ui->now / 260) & 1) * 2;
+
     ui_snake_position(ui, ui->session.me, x, y);
-    *y -= 34 + ((ui->now / 260) & 1) * 2;
+    *x = LV_CLAMP(MARKER_W / 2, *x, UI_WIDTH - MARKER_W / 2);
+    if (*y < BADGE_Y + BADGE_H + 34) {
+        *y += 14 - bounce;
+        return true;
+    }
+    *y -= 34 - bounce;
+    return false;
 }
 
 static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
@@ -121,8 +151,8 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
 {
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         const snake_t *snake = &ui->session.match.players[i];
-        bool alive = snake->flags & SNAKE_FLAG_ALIVE;
-        int x = BADGE_X(i);
+        bool alive = _alive(&ui->session.match, i);
+        int x = _badge_x(ui, i);
         char score[4];
 
         if (!(snake->flags & SNAKE_FLAG_JOINED)) {
@@ -131,7 +161,7 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
         score[fmt_u16_dec(score, snake->score)] = '\0';
         ui_box(ctx, x, BADGE_Y + 2, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_40);
         ui_box(ctx, x, BADGE_Y, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE,
-               !alive ? UI_RGB(0xd5dccb) : (i == ui->session.me) ? UI_YELLOW : UI_CREAM,
+               (i == ui->session.me) ? UI_YELLOW : alive ? UI_CREAM : UI_RGB(0xd5dccb),
                LV_OPA_COVER);
         ui_sprite(ctx, &art_head[alive ? ART_MOOD_AWAKE : ART_MOOD_DIZZY], x + 14, BADGE_Y + 12,
                   i, false);
@@ -165,10 +195,16 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     }
     ui_effects_draw(ui, ctx);
     _draw_badges(ui, ctx);
-    if (match->phase == SNAKE_COUNTDOWN) {
-        _marker_position(ui, &x, &y);
-        ui_box(ctx, x - 19, y, 38, 18, LV_RADIUS_CIRCLE, UI_YELLOW, LV_OPA_COVER);
-        ui_text_center(ctx, x, y + 2, UI_INK, "You");
+    if (_last.mark) {
+        bool below = _marker_position(ui, &x, &y);
+
+        ui_tag(ctx, x, y, MARKER_W, UI_YELLOW, below);
+        ui_text_center(ctx, x, y + (below ? 6 : 2), UI_INK, _last.mark);
+    }
+    if (_last.hint) {
+        ui_box(ctx, (UI_WIDTH - HINT_W) / 2, HINT_Y, HINT_W, 20, LV_RADIUS_CIRCLE, UI_YELLOW,
+               LV_OPA_COVER);
+        ui_text_center(ctx, UI_WIDTH / 2, HINT_Y + 3, UI_INK, "OK: go on");
     }
     if (_last.number != UINT8_MAX) {
         const art_sprite_t *number = &art_count[_last.number];
@@ -227,34 +263,55 @@ static void _frame_count(ui_t *ui)
     }
 }
 
+/* show the own snake during the countdown, and later where it has crashed */
 static void _frame_marker(ui_t *ui)
 {
-    lv_area_t area = _last.marker;
+    const snake_match_t *match = &ui->session.match;
+    const char *mark = NULL;
+    bool hint = false;
     int x, y;
 
-    if (ui->session.match.phase == SNAKE_COUNTDOWN) {
+    if (match->phase == SNAKE_COUNTDOWN) {
+        mark = "You";
+    }
+    else if (!_alive(match, ui->session.me)) {
+        if (ui->now - _last.crashed < OUCH_MS) {
+            /* until the head has disappeared */
+            mark = match->players[ui->session.me].len ? "Ouch!" : NULL;
+        }
+        else {
+            hint = snake_session_can_proceed(&ui->session);
+        }
+    }
+
+    if (mark) {
         _marker_position(ui, &x, &y);
-        lv_area_set(&area, x - 19, y, x + 18, y + 17);
+        lv_area_t area = { .x1 = x - MARKER_W / 2, .y1 = y,
+                           .x2 = x + MARKER_W / 2 - 1, .y2 = y + UI_TAG_H - 1 };
+        if ((mark != _last.mark) || (area.y1 != _last.marker.y1)) {
+            ui_dirty_move(ui, &_last.marker, &area);
+        }
     }
-    else if (_last.match.phase != SNAKE_COUNTDOWN) {
-        return;
+    else {
+        ui_dirty_sprite(ui, &_last.marker, NULL, 0, 0);
     }
-    if ((area.y1 != _last.marker.y1) || (_last.match.phase != ui->session.match.phase)) {
-        ui_dirty_move(ui, &_last.marker, &area);
+    if (hint != _last.hint) {
+        ui_dirty(ui, (UI_WIDTH - HINT_W) / 2, HINT_Y, HINT_W, 20);
     }
+    _last.mark = mark;
+    _last.hint = hint;
 }
 
 /* the player can feel what happens to the own snake */
 static void _frame_vibration(ui_t *ui)
 {
     const snake_match_t *match = &ui->session.match;
-    const snake_t *snake = &match->players[ui->session.me];
-    const snake_t *before = &_last.match.players[ui->session.me];
+    unsigned me = ui->session.me;
 
-    if ((before->flags & SNAKE_FLAG_ALIVE) && !(snake->flags & SNAKE_FLAG_ALIVE)) {
+    if (_alive(&_last.match, me) && !_alive(match, me)) {
         ui_vibrate(ui, VIBRATE_OUCH_MS);
     }
-    else if (snake->score != before->score) {
+    else if (match->players[me].score != _last.match.players[me].score) {
         ui_vibrate(ui, VIBRATE_EAT_MS);
     }
     else if ((_last.match.phase == SNAKE_COUNTDOWN) && (match->phase == SNAKE_RUNNING)) {
@@ -294,13 +351,18 @@ static void _frame(ui_t *ui)
         const snake_t *before = &_last.match.players[i];
 
         ui_snake_frame(ui, i);
-        if ((before->flags & SNAKE_FLAG_ALIVE) && !(snake->flags & SNAKE_FLAG_ALIVE)) {
-            ui_effect(ui, art_puff, ui_cell_x(snake->head) + ART_CELL / 2,
-                      ui_cell_y(snake->head) + ART_CELL / 2);
+        if (_alive(&_last.match, i) && !_alive(match, i)) {
+            /* between the head and what it has hit */
+            ui_effect(ui, art_puff,
+                      ui_cell_x(snake->head) + ART_CELL / 2 + ui_dir_x[snake->dir] * 11,
+                      ui_cell_y(snake->head) + ART_CELL / 2 + ui_dir_y[snake->dir] * 11);
+            if (i == ui->session.me) {
+                _last.crashed = ui->now;
+            }
         }
         if ((snake->score != before->score)
             || ((snake->flags ^ before->flags) & SNAKE_FLAG_ALIVE)) {
-            ui_dirty(ui, BADGE_X(i), BADGE_Y, BADGE_W, BADGE_H + 2);
+            ui_dirty(ui, _badge_x(ui, i), BADGE_Y, BADGE_W, BADGE_H + 2);
         }
     }
     _frame_fruits(ui);
@@ -318,6 +380,9 @@ static void _key(ui_t *ui, snake_key_t key)
 {
     if (key <= SNAKE_KEY_LEFT) {
         snake_session_turn(&ui->session, (snake_dir_t)key);
+    }
+    else if (_last.hint) {
+        ui_key_proceed(ui, key);
     }
 }
 

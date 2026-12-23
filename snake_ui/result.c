@@ -112,7 +112,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
         }
         ui_sprite(ctx, art_stump, x, PLACE_Y, 0, false);
         ui_coil_draw(ui, ctx, i, x, PLACE_Y + 4, (int)i == LV_MAX(winner, 0), wins);
-        ui_tag(ctx, x, y, SCORE_W, (i == ui->session.me) ? UI_YELLOW : UI_CREAM);
+        ui_tag(ctx, x, y, SCORE_W, (i == ui->session.me) ? UI_YELLOW : UI_CREAM, false);
         score[fmt_u16_dec(score, snake->score)] = '\0';
         ui_sprite(ctx, art_fruit, x - 14, y + 9, 0, false);
         ui_text_center(ctx, x + 9, y + 2, UI_INK, score);
