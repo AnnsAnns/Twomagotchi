@@ -8,6 +8,7 @@ CoAP server (and the unicoap client API) over 6LoWPAN.
 
 The display shows a snake game for up to four players. One player opens a meadow
 and becomes the host. The other players join. The last snake in the meadow wins.
+The board vibrates at the start, for each fruit, and when your snake crashes.
 
 The title 二マゴッチ is "Twomagotchi" in Japanese, with the kanji for 2.
 

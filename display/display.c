@@ -17,6 +17,7 @@
 #include "buttons_params.h"
 #include "display.h"
 #include "snake_ui.h"
+#include "vibration_params.h"
 
 #define DISPLAY_STACKSIZE       (3 * 1024)
 #define DISPLAY_STATUS_MS       50
@@ -105,6 +106,7 @@ static void *_display_thread(void *arg)
     while (1) {
         _poll_buttons();
         lv_timer_handler();
+        gpio_write(VIBRATION_PIN, snake_ui_vibrates());
         ztimer_periodic_wakeup(ZTIMER_MSEC, &wakeup, CONFIG_SNAKE_UI_FRAME_MS);
     }
     return NULL;
@@ -120,6 +122,8 @@ void display_start(void)
     for (unsigned i = 0; i < ARRAY_SIZE(buttons_params); i++) {
         gpio_init(buttons_params[i].pin, buttons_params[i].mode);
     }
+    gpio_init(VIBRATION_PIN, GPIO_OUT);
+    gpio_clear(VIBRATION_PIN);
     snake_ui_init();
     lv_timer_create(_update_status, DISPLAY_STATUS_MS, NULL);
     lv_timer_create(_update_ipv6, DISPLAY_IPV6_MS, NULL);

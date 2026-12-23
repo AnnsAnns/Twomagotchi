@@ -16,6 +16,8 @@
  * @brief       Snake user interface API
  */
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -65,6 +67,16 @@ void snake_ui_say(const char *text);
  * @param[in] text      address, will be copied
  */
 void snake_ui_set_address(const char *text);
+
+/**
+ * @brief   Check if the device should vibrate
+ *
+ * The player can feel the start of a match, each fruit, and a crash. Call this
+ * function once per frame and switch the vibration motor accordingly.
+ *
+ * @return  true while the motor should run
+ */
+bool snake_ui_vibrates(void);
 
 #ifdef __cplusplus
 }

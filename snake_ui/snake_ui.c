@@ -149,3 +149,14 @@ void snake_ui_set_address(const char *text)
         ui_dirty(&_ui, 0, 0, UI_WIDTH, 16);
     }
 }
+
+void ui_vibrate(ui_t *ui, unsigned ms)
+{
+    ui->vibrate_since = ui->now;
+    ui->vibrate_ms = ms;
+}
+
+bool snake_ui_vibrates(void)
+{
+    return lv_tick_elaps(_ui.vibrate_since) < _ui.vibrate_ms;
+}

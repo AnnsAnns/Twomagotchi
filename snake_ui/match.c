@@ -23,6 +23,9 @@
 #define COUNT_Y         (96)
 #define COUNT_STEPS     (5U)        /**< steps per number of the countdown */
 #define GO_MS           (900U)      /**< time to show "Go!" */
+#define VIBRATE_GO_MS   (200U)      /**< time to vibrate at the start */
+#define VIBRATE_EAT_MS  (80U)       /**< time to vibrate for each fruit */
+#define VIBRATE_OUCH_MS (400U)      /**< time to vibrate after a crash */
 #define RESULT_STEPS    (6U)        /**< steps between the end and the result */
 #define BOARD_X         (58)
 #define BOARD_Y         (52)
@@ -320,6 +323,24 @@ static void _frame_result(ui_t *ui)
     }
 }
 
+/* the player can feel what happens to the own snake */
+static void _frame_vibration(ui_t *ui)
+{
+    const snake_match_t *match = &ui->session.match;
+    const snake_t *snake = &match->players[ui->session.me];
+    const snake_t *before = &_last.match.players[ui->session.me];
+
+    if ((before->flags & SNAKE_FLAG_ALIVE) && !(snake->flags & SNAKE_FLAG_ALIVE)) {
+        ui_vibrate(ui, VIBRATE_OUCH_MS);
+    }
+    else if (snake->score != before->score) {
+        ui_vibrate(ui, VIBRATE_EAT_MS);
+    }
+    else if ((_last.match.phase == SNAKE_COUNTDOWN) && (match->phase == SNAKE_RUNNING)) {
+        ui_vibrate(ui, VIBRATE_GO_MS);
+    }
+}
+
 static void _enter(ui_t *ui)
 {
     (void)ui;
@@ -353,6 +374,7 @@ static void _frame(ui_t *ui)
     _frame_fruits(ui);
     _frame_count(ui);
     _frame_marker(ui);
+    _frame_vibration(ui);
     ui_effects_frame(ui);
     _frame_result(ui);
     _last.match = *match;

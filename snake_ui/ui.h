@@ -59,6 +59,8 @@ typedef struct {
     uint16_t typed;             /**< visible characters in the speech bubble */
     char text[UI_TEXT_MAX];     /**< text in the speech bubble */
     char address[48];           /**< network address */
+    uint32_t vibrate_since;     /**< time when the motor was switched on */
+    uint16_t vibrate_ms;        /**< time until it stops */
 } ui_t;
 
 /** @brief A scene that fills the display */
@@ -101,6 +103,11 @@ typedef struct {
  * @brief   Show another scene
  */
 void ui_show(ui_t *ui, const ui_scene_t *scene);
+
+/**
+ * @brief   Let the device vibrate for some time
+ */
+void ui_vibrate(ui_t *ui, unsigned ms);
 
 /**
  * @brief   Request to draw an area again
