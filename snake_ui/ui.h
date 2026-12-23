@@ -147,6 +147,21 @@ void ui_text_small(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const cha
  */
 int ui_text_width(const char *text);
 
+/**
+ * @brief   Begin to type a text into the speech bubble, use a printf format
+ */
+void ui_say(ui_t *ui, const char *format, ...);
+
+/**
+ * @brief   Animate the speech bubble
+ */
+void ui_bubble_frame(ui_t *ui);
+
+/**
+ * @brief   Draw the speech bubble
+ */
+void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, const char *name);
+
 #ifdef __cplusplus
 }
 #endif
