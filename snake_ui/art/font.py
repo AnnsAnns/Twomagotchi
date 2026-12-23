@@ -4,7 +4,8 @@ A glyph is "width | stroke | stroke ...". Capital letters reach from y = 0 to th
 baseline at y = 8, small letters start at y = 3, descenders end at y = 11.
 
 A stroke is a list of points "x,y". Corners are rounded, "!" keeps them sharp.
-"r1.5" sets the corner radius, "z" closes the stroke. A single point is a dot.
+"r1.5" sets the corner radius, "z" closes the stroke, "w0.6" makes it thinner. A
+single point is a dot.
 "e cx cy rx ry start end" is a part of an ellipse, clockwise from the right.
 """
 
@@ -96,6 +97,11 @@ GLYPHS = {
     "_": "5 | 0,9.4 5,9.4",
     "*": "3 | 1.5,0 1.5,3.4 | 0,0.8 3,2.6 | 3,0.8 0,2.6",
     " ": "1 |",
+    # only for the logo
+    "マ": "7 | 0,0.6 7,0.6 3.2,5 r0.9 | 1.8,3.7 4.9,8",
+    "ゴ": "7.4 | 0,1 6,1 6,7.6 r0.8 | 0,7.6 6.4,7.6 | 6.6,-0.4 7.2,0.8 w0.6 | 8.5,-1 9.1,0.2 w0.6",
+    "ッ": "5.4 | 0,3.6 0.9,5.2 w0.84 | 2.3,3 3.1,4.6 w0.84 | 5.4,3.2 4.9,6 1.9,8.2 r3 w0.84",
+    "チ": "7 | 5.9,0 1.4,1.2 | 0,3.9 7,3.9 | 3.9,1 3.9,5.2 1.5,8.2 r3.2",
 }
 
 
@@ -128,23 +134,25 @@ def _rounded(points, radius, closed):
 
 
 def strokes(char):
-    """(width, list of polylines) of a character"""
+    """(width, list of polylines with their relative weight) of a character"""
     width, *parts = [part.strip() for part in GLYPHS[char].split("|")]
     lines = []
     for part in filter(None, parts):
         if part.startswith("e"):
-            lines.append(arc(*(float(v) for v in part.split()[1:])))
+            lines.append((arc(*(float(v) for v in part.split()[1:])), 1))
             continue
-        points, radius, closed = [], 2.4, False
+        points, radius, weight, closed = [], 2.4, 1, False
         for token in part.split():
             if token == "z":
                 closed = True
             elif token[0] == "r":
                 radius = float(token[1:])
+            elif token[0] == "w":
+                weight = float(token[1:])
             else:
                 x, y = token.rstrip("!").split(",")
                 points.append((float(x), float(y), token.endswith("!")))
-        lines.append(_rounded(points, radius, closed))
+        lines.append((_rounded(points, radius, closed), weight))
     return float(width), lines
 
 
@@ -152,9 +160,9 @@ def draw_text(canvas, text, x, y, color, size=1.0, weight=2.0, gap=3.0, opacity=
     """Draw with the top of the capital letters' center line at y, return the end"""
     for char in text:
         width, lines = strokes(char)
-        for line in lines:
+        for line, relative in lines:
             canvas.stroke([(x + px * size, y + py * size) for px, py in line],
-                          weight, color, opacity, inside)
+                          weight * relative, color, opacity, inside)
         x += width * size + gap
     return x - gap
 

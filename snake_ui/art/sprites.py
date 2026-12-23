@@ -448,22 +448,19 @@ def spark(age):
 # letters --------------------------------------------------------------------
 
 
-def _sticker(lines, size, weight, color, angle, w, h, snake=False):
+def _sticker(lines, weight, color, angle, w, h):
     """Fat letters with a white and a brown border"""
     c = Canvas(w, h)
-    dark = mix(color, "#5a2440", 0.4)
-    layers = ((weight + 7, INK, 2.4), (weight + 7, INK, 0), (weight + 3.6, "#ffffff", 0),
-              (weight, color, 0))
-    for width, layer, dy in layers:
-        for line in lines:
-            c.stroke([(x, y + dy) for x, y in line], width, layer)
+    for border, layer, dy in ((7, INK, 2.4), (7, INK, 0), (3.6, "#ffffff", 0)):
+        for line, relative in lines:
+            c.stroke([(x, y + dy) for x, y in line], weight * relative + border, layer)
     fill = Canvas(w, h)
-    for line in lines:
-        fill.stroke(line, weight, color)
-    fill.shade(0, weight * 0.34, dark, 0.65, weight * 0.09)
-    for line in lines:
-        fill.stroke([(x - weight * 0.13, y - weight * 0.2) for x, y in line], weight * 0.2,
-                    "#ffffff", 0.5, True, 0.4)
+    for line, relative in lines:
+        fill.stroke(line, weight * relative, color)
+    fill.shade(0, weight * 0.34, mix(color, "#5a2440", 0.4), 0.65, weight * 0.09)
+    for line, relative in lines:
+        fill.stroke([(x - weight * 0.13, y - weight * 0.2) for x, y in line],
+                    weight * relative * 0.2, "#ffffff", 0.5, True, 0.4)
     return c.put(fill).rotated(angle)
 
 
@@ -471,35 +468,40 @@ def _placed(text, size, x, y, gap):
     lines = []
     for char in text:
         width, glyph = strokes(char)
-        lines += [[(x + px * size, y + py * size) for px, py in line] for line in glyph]
+        lines += [([(x + px * size, y + py * size) for px, py in line], relative)
+                  for line, relative in glyph]
         x += width * size + gap
     return lines
 
 
-LOGO = (("S", "#f2694f", 5), ("n", "#fcb92e", -4), ("a", "#4cb4ea", 4), ("k", "#8fcf4a", -5),
-        ("e", "#b184e2", 4))
+# "Twomagotchi" in Japanese, it starts with the kanji for 2
+LOGO = (("二", None, 0), ("マ", "#fcb92e", -3), ("ゴ", "#4cb4ea", 3), ("ッ", "#8fcf4a", -4),
+        ("チ", "#b184e2", 4))
 
 
 def logo(index):
-    """Letter of the title, the S is a snake"""
+    """Letter of the title, the two strokes of the kanji are snakes"""
     char, color, angle = LOGO[index]
-    size, weight = 4.6, 10
-    left = 27 - strokes(char)[0] * size / 2
-    c = _sticker(_placed(char, size, left, 13, 0), size, weight, color, angle, 54, 68)
-    if char == "S":
-        x, y = 37, 17
-        face = Canvas(54, 68)
-        face.ellipse(x, y, 10.4, 9.2, color)
-        face.shade(0, 3.4, mix(color, "#5a2440", 0.4), 0.5, 1.2)
-        face.ellipse(x - 1, y - 5, 6, 2.4, "#ffffff", 0.5, True, 0.6)
-        face.ellipse(x + 1, y + 5, 6, 3.4, "#ffe3d2", 0.85, True, 0.4)
-        rim = Canvas(54, 68).put(face).outline(1.8, "#ffffff").outline(1.7, INK).put(face)
-        for ex in (x - 3.6, x + 4.8):
-            _eye(rim, ex, y - 0.6, "awake")
-        for ex in (x - 7, x + 8.2):
-            rim.ellipse(ex, y + 3, 1.6, 1.1, BLUSH, 0.9)
-        rim.stroke(arc(x + 0.6, y + 2.6, 2.2, 1.9, 25, 155, 10), 1, "#7a2430")
-        c.put(rim)
+    if color:
+        size = 4.6
+        return _sticker(_placed(char, size, 30 - strokes(char)[0] * size / 2, 14, 0), 10, color,
+                        angle, 60, 68)
+    c = Canvas(60, 68)
+    for player, tail, x, y in ((1, 47, 21, 19), (0, 11, 45, 47)):
+        p = PLAYERS[player]
+        snake = Canvas(60, 68).stroke([(tail, y), (x, y)], 9.4, p["base"])
+        for i in range(2):
+            if player:
+                snake.ellipse(tail - 3 - 8 * i, y + 2 - 3 * i, 1.7, 1.7, p["accent"], 1, True)
+            else:
+                snake.stroke([(tail + 5 + 10 * i, y - 6), (tail + 5 + 10 * i, y + 6)], 4,
+                             p["accent"], 1, True)
+        snake.shade(0, 3.4, p["dark"], 0.65, 0.9)
+        snake.stroke([(tail - 1, y - 2), (x - 1, y - 2)], 2, "#ffffff", 0.5, True, 0.4)
+        snake.outline(0.9, p["line"]).put(head("down", "open", p), x - 13, y - 13)
+        snake.outline(1.8, "#ffffff").outline(1.7, INK)
+        edge = Canvas(60, 68).put(snake, 0, 2.4)
+        c.put(edge.poly([(0, 0), (60, 0), (60, 68), (0, 68)], INK, inside=True)).put(snake)
     return c
 
 
@@ -508,4 +510,4 @@ def count(text):
     color = {"3": "#f2694f", "2": "#fcb92e", "1": "#4cb4ea"}.get(text, "#7ccf45")
     size, weight, gap = 4, 9, 11
     w = int(text_width(text, size, gap) + 30)
-    return _sticker(_placed(text, size, 15, 12, gap), size, weight, color, 0, w, 60)
+    return _sticker(_placed(text, size, 15, 12, gap), weight, color, 0, w, 60)

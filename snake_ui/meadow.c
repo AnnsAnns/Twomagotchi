@@ -31,7 +31,7 @@ typedef struct {
 
 /** Things that drift through the sky */
 static const thing_t _drifting[] = {
-    { art_cloud, 90, 24 }, { art_cloud, 287, 46 }, { art_balloon, 200, 62 },
+    { art_cloud, 90, 24 }, { art_cloud, 287, 46 }, { art_balloon, 345, 62 },
 };
 
 /** Things that stand on the meadow, from back to front */

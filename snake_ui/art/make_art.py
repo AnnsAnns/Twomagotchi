@@ -45,7 +45,7 @@ SPRITES = [
     ("tongue", (4, 4), True, [[(art.tongue, look)] for look in ("down", "side")]),
     ("puff", (14, 13), True, [[(art.puff, age)] for age in range(4)]),
     ("spark", (15, 15), True, [[(art.spark, age)] for age in range(4)]),
-    ("logo", (27, 34), False, [[(art.logo, i)] for i in range(len(art.LOGO))]),
+    ("logo", (30, 34), False, [[(art.logo, i)] for i in range(len(art.LOGO))]),
     ("count", (0, 0), False, [[(art.count, text)] for text in ("Go!", "1", "2", "3")]),
 ]
 
@@ -188,7 +188,7 @@ def export_bend():
 
 def export_font(name, size=1.0, weight=2.0, gap=3.0, line=16, chars=None):
     """Font in the format of LVGL, unknown characters use the fallback font"""
-    chars = sorted(set(chars or GLYPHS))
+    chars = sorted(set(chars or filter(str.isascii, GLYPHS)))
     top = 1 + weight / 2
     bottom = int(round(top + BASELINE * size + weight / 2))     # lower end of the capital letters
     bits, glyphs, ids = [], ["    { 0 },"], [0] * (ord(chars[-1]) - ord(chars[0]) + 1)

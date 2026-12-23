@@ -28,7 +28,7 @@
 static const char *const _entries[] = { "Host a match", "Join a match" };
 
 /** Centers of the letters, their widths differ */
-static const uint8_t _logo_x[ART_LOGO_LEN] = { 72, 118, 160, 203, 246 };
+static const int16_t _logo_x[ART_LOGO_LEN] = { 57, 112, 164, 216, 263 };
 
 static lv_area_t _logo[ART_LOGO_LEN];
 static lv_area_t _cursor;
