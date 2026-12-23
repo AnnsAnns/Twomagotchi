@@ -23,6 +23,8 @@ extern "C" {
 
 #define UI_WIDTH        (320)
 #define UI_HEIGHT       (240)
+#define UI_FIELD_X      ((UI_WIDTH - (int)SNAKE_GRID_W * ART_CELL) / 2)
+#define UI_FIELD_Y      (UI_HEIGHT - UI_FIELD_X - (int)SNAKE_GRID_H * ART_CELL)
 #define UI_LINE         (17)        /**< distance between two lines of text */
 #define UI_TEXT_MAX     (128U)      /**< size of the text in the speech bubble */
 
@@ -73,6 +75,18 @@ extern const ui_scene_t ui_match;   /**< the game itself and its result */
 
 /** @brief Names of the players */
 extern const char *const ui_names[SNAKE_PLAYERS_MAX];
+
+/** @brief Left border of a cell of the field */
+static inline int ui_cell_x(uint8_t cell)
+{
+    return UI_FIELD_X + (cell % SNAKE_GRID_W) * ART_CELL;
+}
+
+/** @brief Upper border of a cell of the field */
+static inline int ui_cell_y(uint8_t cell)
+{
+    return UI_FIELD_Y + (cell / SNAKE_GRID_W) * ART_CELL;
+}
 
 /** @brief One cell of the body of a snake */
 typedef struct {
@@ -171,6 +185,36 @@ void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y);
  * @brief   Draw a resting snake, it moves its mouth while @p talks is true
  */
 void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y, bool talks);
+
+/**
+ * @brief   Mark the moving parts of a snake on the field
+ */
+void ui_snake_frame(const ui_t *ui, unsigned player);
+
+/**
+ * @brief   Forget the moving parts of all snakes
+ */
+void ui_snake_reset(void);
+
+/**
+ * @brief   Draw the shadow of a snake on the field
+ */
+void ui_snake_shadow(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+
+/**
+ * @brief   Draw the body of a snake on the field
+ */
+void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+
+/**
+ * @brief   Draw the head of a snake on the field
+ */
+void ui_snake_head(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+
+/**
+ * @brief   Get the center of a head on the field
+ */
+void ui_snake_position(const ui_t *ui, unsigned player, int *x, int *y);
 
 /**
  * @brief   Play a short effect
