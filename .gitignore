@@ -11,3 +11,6 @@ bin/
 *.out
 
 compile_commands.json
+
+# Ignore compiled Python files
+__pycache__/
