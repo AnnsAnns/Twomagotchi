@@ -110,7 +110,7 @@ static void _key(ui_t *ui, snake_key_t key)
         }
         ui_show(ui, &ui_lobby);
     }
-    else if ((key == SNAKE_KEY_UP) || (key == SNAKE_KEY_DOWN) || (key == SNAKE_KEY_NEXT)) {
+    else if ((key == SNAKE_KEY_UP) || (key == SNAKE_KEY_DOWN)) {
         ui->selected = !ui->selected;
         ui_dirty(ui, MENU_X, MENU_Y, MENU_W, MENU_H);
     }

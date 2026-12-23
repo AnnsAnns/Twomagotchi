@@ -14,16 +14,13 @@ The title 二マゴッチ is "Twomagotchi" in Japanese, with the kanji for 2.
 The game does not use the network yet. The device is always the host, and bots
 take the places of the other players.
 
-| Action              | User button of the Feather | Shell                      |
-|---------------------|----------------------------|----------------------------|
-| Turn right          | Press once                 | `snake up`, `snake right`, |
-| Turn left           | Press twice                | `snake down`, `snake left` |
-| Select a menu entry | Press                      | `snake down`               |
-| Confirm             | Hold for 0.6 s             | `snake ok`                 |
-| Go back             | -                          | `snake back`               |
+| Action                     | Button                | Shell                                                 |
+|----------------------------|-----------------------|-------------------------------------------------------|
+| Steer, select a menu entry | Up, right, down, left | `snake up`, `snake right`, `snake down`, `snake left` |
+| Confirm                    | OK                    | `snake ok`                                            |
+| Go back                    | Hold OK for 1 s       | `snake back`                                          |
 
-You can connect one button for each direction. Add these buttons to
-`inc/buttons_params.h`.
+`inc/buttons_params.h` contains the pins of the buttons.
 
 ## Structure
 

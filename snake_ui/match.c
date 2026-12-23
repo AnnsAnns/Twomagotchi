@@ -358,22 +358,10 @@ static void _frame(ui_t *ui)
     _last.match = *match;
 }
 
-static void _turn(ui_t *ui)
-{
-    const snake_t *snake = &ui->session.match.players[ui->session.me];
-    unsigned heading = snake_opposite(snake_trail(snake, 0));
-
-    /* clockwise, the second time before the next step counterclockwise */
-    snake_session_turn(&ui->session, (heading + ((snake->dir == heading) ? 1 : 3)) % 4);
-}
-
 static void _key(ui_t *ui, snake_key_t key)
 {
     if (key <= SNAKE_KEY_LEFT) {
         snake_session_turn(&ui->session, (snake_dir_t)key);
-    }
-    else if (key == SNAKE_KEY_TURN) {
-        _turn(ui);
     }
     else if (_last.result && (key == SNAKE_KEY_OK)) {
         snake_session_proceed(&ui->session, ui->now);

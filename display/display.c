@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "container.h"
+#include "macros/utils.h"
 #include "mutex.h"
 #include "thread.h"
 #include "ztimer.h"
@@ -21,7 +22,7 @@
 #define DISPLAY_STATUS_MS       50
 #define DISPLAY_IPV6_MS         1000
 #define DISPLAY_STATUS_MAX_LEN  128
-#define DISPLAY_HOLD_MS         600
+#define DISPLAY_HOLD_MS         1000    /* holding OK for this time goes back */
 
 static mutex_t status_lock = MUTEX_INIT;
 static char status_buf[DISPLAY_STATUS_MAX_LEN];
@@ -70,27 +71,28 @@ static void _update_ipv6(lv_timer_t *timer)
 /* Called once per frame. This is slow enough to ignore bouncing contacts. */
 static void _poll_buttons(void)
 {
-    static uint16_t pressed_ms[ARRAY_SIZE(buttons_params)];
+    static uint16_t held_ms[ARRAY_SIZE(buttons_params)];
 
     for (unsigned i = 0; i < ARRAY_SIZE(buttons_params); i++) {
         uint8_t key = buttons_params[i].key;
-        uint16_t before = pressed_ms[i];
+        unsigned before = held_ms[i];
+        unsigned now = 0;
 
-        if (gpio_read(buttons_params[i].pin)) {
-            pressed_ms[i] = 0;
-            if ((key == SNAKE_KEY_TURN) && before && (before < DISPLAY_HOLD_MS)) {
-                snake_ui_key(SNAKE_KEY_NEXT);
-            }
-            continue;
+        if (!gpio_read(buttons_params[i].pin)) {
+            now = MIN(before + CONFIG_SNAKE_UI_FRAME_MS, DISPLAY_HOLD_MS);
         }
-        if (before == 0) {
-            snake_ui_key(key);
-        }
-        if (before < DISPLAY_HOLD_MS) {
-            pressed_ms[i] += CONFIG_SNAKE_UI_FRAME_MS;
-            if ((key == SNAKE_KEY_TURN) && (pressed_ms[i] >= DISPLAY_HOLD_MS)) {
-                snake_ui_key(SNAKE_KEY_OK);
+        held_ms[i] = now;
+
+        if (key != SNAKE_KEY_OK) {
+            if (now && !before) {
+                snake_ui_key(key);
             }
+        }
+        else if (!now && before && (before < DISPLAY_HOLD_MS)) {
+            snake_ui_key(SNAKE_KEY_OK);
+        }
+        else if ((now == DISPLAY_HOLD_MS) && (before < DISPLAY_HOLD_MS)) {
+            snake_ui_key(SNAKE_KEY_BACK);
         }
     }
 }

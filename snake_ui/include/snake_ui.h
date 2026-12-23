@@ -33,8 +33,6 @@ typedef enum {
     SNAKE_KEY_LEFT,
     SNAKE_KEY_OK,       /**< confirm */
     SNAKE_KEY_BACK,     /**< leave the lobby or the results */
-    SNAKE_KEY_TURN,     /**< single button: turn right, press twice to turn left */
-    SNAKE_KEY_NEXT,     /**< single button: select the next entry of a menu */
 } snake_key_t;
 
 /**
