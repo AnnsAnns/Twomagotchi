@@ -188,10 +188,11 @@ def export_bend():
 
 def export_font(name, size=1.0, weight=2.0, gap=3.0, line=16, chars=None):
     """Font in the format of LVGL, unknown characters use the fallback font"""
-    chars = sorted(set(chars or filter(str.isascii, GLYPHS)))
+    chars = sorted(set(chars or (c for c in GLYPHS if c < "\u0100")))      # Latin-1
     top = 1 + weight / 2
     bottom = int(round(top + BASELINE * size + weight / 2))     # lower end of the capital letters
-    bits, glyphs, ids = [], ["    { 0 },"], [0] * (ord(chars[-1]) - ord(chars[0]) + 1)
+    # LVGL also reads the entry behind the end of the range
+    bits, glyphs, ids = [], ["    { 0 },"], [0] * (ord(chars[-1]) - ord(chars[0]) + 2)
     for n, char in enumerate(chars):
         width = strokes(char)[0] * size
         c = Canvas(int(width + weight * 2 + 8), line + 4)
@@ -239,7 +240,7 @@ const lv_font_t art_{0} = {{
     .line_height = {6}, .base_line = {7},
     .dsc = &_{0}_dsc, .fallback = LV_FONT_DEFAULT,
 }};""".format(name, c_bytes(data), "\n".join(glyphs), c_bytes(ids, fmt="%d"),
-              ord(chars[0]), len(ids), line, line - bottom)
+              ord(chars[0]), len(ids) - 1, line, line - bottom)
 
 
 def preview_sheet(pictures, path, zoom=4, width=300):

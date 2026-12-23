@@ -21,7 +21,7 @@
 #define BUBBLE_H        (62)
 #define TEXT_X          (BUBBLE_X + 22)
 #define TEXT_LINES      (3)
-#define TEXT_Y          (BUBBLE_Y + 6)
+#define TEXT_Y          (BUBBLE_Y + 9)
 #define TEXT_W          (BUBBLE_W - 44)
 #define TAG_Y           (BUBBLE_Y - 13)
 
@@ -43,22 +43,34 @@ static int _width(char c)
     return ui_text_width(text);
 }
 
-/* replace spaces by line breaks where a line gets too long */
+/* break the lines that are too long, if possible at a space, and drop the ones that
+ * do not fit into the bubble */
 static void _wrap(char *text)
 {
     char *space = NULL;
     int width = 0;
+    int lines = 1;
 
     for (char *c = text; *c; c++) {
         width += _width(*c);
         if (*c == ' ') {
             space = c;
         }
-        if ((width > TEXT_W) && space) {
-            *space = '\n';
+        if (width > TEXT_W) {
+            if (!space) {
+                /* a very long word: make room for the line break */
+                memmove(c + 1, c, &text[UI_TEXT_MAX - 2] - c);
+                text[UI_TEXT_MAX - 1] = '\0';
+                space = c;
+            }
             c = space;
+            *c = '\n';
         }
         if (*c == '\n') {
+            if (++lines > TEXT_LINES) {
+                strcpy(c - 3, "...");
+                return;
+            }
             space = NULL;
             width = 0;
         }
@@ -82,7 +94,8 @@ void ui_bubble_frame(ui_t *ui)
     int x = TEXT_X;
     int y = _text_y(ui);
 
-    if (ui->text[ui->typed] == '\0') {
+    /* wait until the curtain is open, or the old and the new text would mix */
+    if ((ui->text[ui->typed] == '\0') || (ui->reveal < UI_WIDTH / 2)) {
         return;
     }
     for (unsigned i = 0; i < ui->typed; i++) {

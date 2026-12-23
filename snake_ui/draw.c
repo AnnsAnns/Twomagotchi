@@ -139,14 +139,14 @@ void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
     lv_draw_rect(ctx, &dsc, &area);
 }
 
+/* the texts use Latin-1, so each character is one byte */
 static int _text_width(const lv_font_t *font, const char *text)
 {
     int width = 0;
 
     for (; *text && (*text != '\n'); text++) {
-        if ((unsigned char)*text >= ' ') {
-            width += lv_font_get_glyph_width(font, *text, 0);
-        }
+        uint8_t c = *text;
+        width += (c >= ' ') ? lv_font_get_glyph_width(font, c, 0) : 0;
     }
     return width;
 }
@@ -161,19 +161,21 @@ static void _text(lv_draw_ctx_t *ctx, const lv_font_t *font, int x, int y, lv_co
     dsc.font = font;
     dsc.color = color;
     for (; *text && count; text++, count--) {
-        if (*text == '\n') {
+        uint8_t c = *text;
+
+        if (c == '\n') {
             pos.x = x;
             pos.y += UI_LINE;
         }
-        else if (*text == UI_PLAIN_CHAR) {
+        else if (c == UI_PLAIN_CHAR) {
             dsc.color = color;
         }
-        else if ((unsigned char)*text <= SNAKE_PLAYERS_MAX) {
-            dsc.color = _player_colors[*text - 1];
+        else if (c <= SNAKE_PLAYERS_MAX) {
+            dsc.color = _player_colors[c - 1];
         }
-        else {
-            lv_draw_letter(ctx, &dsc, &pos, *text);
-            pos.x += lv_font_get_glyph_width(font, *text, 0);
+        else if (c >= ' ') {
+            lv_draw_letter(ctx, &dsc, &pos, c);
+            pos.x += lv_font_get_glyph_width(font, c, 0);
         }
     }
 }

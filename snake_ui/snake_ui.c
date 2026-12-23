@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "macros/utils.h"
+#include "string_utils.h"
 #include "tsrb.h"
 
 #include "ui.h"
@@ -158,13 +159,33 @@ void snake_ui_key(snake_key_t key)
 
 void snake_ui_say(const char *text)
 {
-    ui_say(&_ui, "%s", text);
+    static const char umlauts[] = "\xc4\xd6\xdc\xdf\xe4\xf6\xfc";
+    char latin[UI_TEXT_MAX];
+    size_t len = 0;
+
+    if (_ui.scene == &ui_match) {
+        return;
+    }
+    /* the text can come from the network: convert UTF-8 to the characters of the font */
+    for (; *text && (len < sizeof(latin) - 1); text++) {
+        uint8_t c = *text;
+
+        if ((c & 0xc0) == 0x80) {
+            continue;       /* belongs to the character before */
+        }
+        if ((c & 0xfc) == 0xc0) {
+            c = (c << 6) | (text[1] & 0x3f);
+        }
+        latin[len++] = (((c >= ' ') && (c < 0x7f)) || (c && strchr(umlauts, c))) ? c : '?';
+    }
+    latin[len] = '\0';
+    ui_say(&_ui, "%s", latin);
 }
 
 void snake_ui_set_address(const char *text)
 {
     if (strncmp(_ui.address, text, sizeof(_ui.address) - 1) != 0) {
-        strncpy(_ui.address, text, sizeof(_ui.address) - 1);
+        strscpy(_ui.address, text, sizeof(_ui.address));
         ui_dirty(&_ui, 0, 0, UI_WIDTH, 16);
     }
 }

@@ -57,6 +57,8 @@ void snake_ui_key(snake_key_t key);
 /**
  * @brief   Show a message in the speech bubble of the title and the lobby
  *
+ * Does nothing during a match. Long messages are cut off after three lines.
+ *
  * @param[in] text      message, will be copied
  */
 void snake_ui_say(const char *text);
