@@ -22,7 +22,7 @@ BARK_DARK = "#6b4326"
 EYE = "#2e1d1b"
 BLUSH = "#ff8a94"
 
-# different also for people who cannot tell red from green, see Skye and Plum
+# different also for people who cannot tell red from green, see Brook and Plum
 PLAYERS = [
     dict(base="#f2694f", light="#ffa587", dark="#c23c3a", accent="#fff0d2", line="#7a2430"),
     dict(base="#66c1f5", light="#b4e6ff", dark="#358fd6", accent="#ffffff", line="#1c4a83"),

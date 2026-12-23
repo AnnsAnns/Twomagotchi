@@ -18,7 +18,7 @@
 
 #define REVEAL_WIDTH    (16)    /**< pixels per frame when a scene opens */
 
-const char *const ui_names[SNAKE_PLAYERS_MAX] = { "Poppy", "Skye", "Honey", "Plum" };
+const char *const ui_names[SNAKE_PLAYERS_MAX] = { "Ember", "Brook", "Honey", "Plum" };
 
 static ui_t _ui;
 static uint8_t _key_buf[8];
