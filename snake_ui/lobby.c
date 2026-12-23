@@ -97,9 +97,11 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 
     ui_meadow_draw(ui, ctx);
     ui_sprite(ctx, art_house, UI_WIDTH / 2, 104, 0, false);
-    snprintf(title, sizeof(title), "%s's meadow   %u/%u", ui_names[0],
-             snake_count(&ui->session.match, SNAKE_FLAG_JOINED), SNAKE_PLAYERS_MAX);
-    ui_banner(ctx, title, ui_colors[0]);
+    if (ui_rows_visible(ctx, UI_BANNER_Y, UI_BANNER_H)) {
+        snprintf(title, sizeof(title), "%s's meadow   %u/%u", ui_names[0],
+                 snake_count(&ui->session.match, SNAKE_FLAG_JOINED), SNAKE_PLAYERS_MAX);
+        ui_banner(ctx, title, ui_colors[0]);
+    }
     if (ui->session.host) {
         ui_address(ui, ctx, UI_BANNER_Y + UI_BANNER_H + 4);
     }

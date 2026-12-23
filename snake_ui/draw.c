@@ -28,8 +28,7 @@ const lv_color_t ui_colors[SNAKE_PLAYERS_MAX] = {
     ART_RGB(0xd9483a), ART_RGB(0x2f7fd0), ART_RGB(0xc07408), ART_RGB(0x8a55c4),
 };
 
-/* row of the draw buffer, shifted so that it can be indexed by the column */
-static lv_color_t *_row(const lv_draw_ctx_t *ctx, int y)
+lv_color_t *ui_row(const lv_draw_ctx_t *ctx, int y)
 {
     return (lv_color_t *)ctx->buf - ctx->buf_area->x1
          + (y - ctx->buf_area->y1) * lv_area_get_width(ctx->buf_area);
@@ -72,7 +71,7 @@ void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
     unsigned first = mirror ? x + sprite->width - 1 - area.x1 : area.x1 - x;
 
     for (int row = area.y1; row <= area.y2; row++, map += pitch) {
-        lv_color_t *pixels = _row(ctx, row);
+        lv_color_t *pixels = ui_row(ctx, row);
         unsigned i = first;
 
         for (int col = area.x1; col <= area.x2; col++, i += step) {
@@ -104,7 +103,7 @@ void ui_tube(lv_draw_ctx_t *ctx, int x, int y, const ui_tube_t *tube)
                 : (tip < (int)ARRAY_SIZE(_taper)) ? _taper[tip] : TUBE_HALF;
     }
     for (int row = area.y1; row <= area.y2; row++) {
-        lv_color_t *pixels = _row(ctx, row);
+        lv_color_t *pixels = ui_row(ctx, row);
         int cy = flip_y ? y + ART_CELL - 1 - row : row - y;
 
         for (int col = area.x1; col <= area.x2; col++) {
@@ -167,9 +166,6 @@ void ui_banner(lv_draw_ctx_t *ctx, const char *text, lv_color_t color)
     int w = ui_text_width(text) + 32;
     int x = (UI_WIDTH - w) / 2;
 
-    if (!ui_rows_visible(ctx, UI_BANNER_Y, UI_BANNER_H)) {
-        return;
-    }
     ui_box(ctx, x, UI_BANNER_Y + 3, w, 24, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_30);
     ui_box(ctx, x, UI_BANNER_Y, w, 24, LV_RADIUS_CIRCLE, color, LV_OPA_COVER);
     ui_box(ctx, x + 2, UI_BANNER_Y + 2, w - 4, 20, LV_RADIUS_CIRCLE, UI_CREAM, LV_OPA_COVER);

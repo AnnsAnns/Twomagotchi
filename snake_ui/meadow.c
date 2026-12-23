@@ -67,8 +67,7 @@ static void _draw_ground(lv_draw_ctx_t *ctx, int y)
 {
     const art_palette_t *palettes = art_grass->palettes;
     const uint8_t *map = &art_grass->map[(y % ART_CELL) * ART_CELL / 2];
-    lv_color_t *pixels = (lv_color_t *)ctx->buf - ctx->buf_area->x1
-                       + (y - ctx->buf_area->y1) * lv_area_get_width(ctx->buf_area);
+    lv_color_t *pixels = ui_row(ctx, y);
 
     for (int x = ctx->clip_area->x1; x <= ctx->clip_area->x2; x++) {
         int dx = x - UI_WIDTH / 2;
@@ -94,9 +93,9 @@ void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx)
     const lv_area_t *clip = ctx->clip_area;
 
     for (int y = clip->y1; y <= LV_MIN(clip->y2, HORIZON + 16); y++) {
-        ui_box(ctx, 0, y, UI_WIDTH, 1, 0,
-               lv_color_mix(_sky_bottom, _sky_top, LV_MIN(y * 255 / HORIZON, 255)),
-               LV_OPA_COVER);
+        lv_color_fill(&ui_row(ctx, y)[clip->x1],
+                      lv_color_mix(_sky_bottom, _sky_top, LV_MIN(y * 255 / HORIZON, 255)),
+                      lv_area_get_width(clip));
     }
     for (unsigned i = 0; i < ARRAY_SIZE(_drifting); i++) {
         ui_sprite(ctx, _drifting[i].sprite, _drift_x(ui, &_drifting[i]), _drifting[i].y, 0, false);

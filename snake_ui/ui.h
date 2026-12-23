@@ -152,6 +152,11 @@ static inline bool ui_rows_visible(const lv_draw_ctx_t *ctx, int y, int h)
 }
 
 /**
+ * @brief   Get a row of the draw buffer, to be indexed with the x coordinate
+ */
+lv_color_t *ui_row(const lv_draw_ctx_t *ctx, int y);
+
+/**
  * @brief   Draw a sprite
  */
 void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
