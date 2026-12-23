@@ -24,11 +24,11 @@
 
 /** Areas that were covered by the moving parts in the last frame */
 static struct {
+    const art_sprite_t *picture;    /**< picture of the head */
     lv_area_t head;
     lv_area_t tail;
     lv_area_t tongue;
     uint8_t len;
-    uint8_t picture;    /**< picture of the head */
     uint8_t progress;   /**< pixels moved in the current step */
     uint8_t cell;       /**< cell of the head */
 } _last[SNAKE_PLAYERS_MAX];
@@ -137,37 +137,36 @@ static bool _tongue(const ui_t *ui, unsigned player, int *x, int *y)
     return true;
 }
 
-static unsigned _head_picture(const ui_t *ui, unsigned player)
+static const art_sprite_t *_head(const ui_t *ui, unsigned player)
 {
-    static const uint8_t looks[] = {
-        [SNAKE_UP] = ART_LOOK_UP, [SNAKE_RIGHT] = ART_LOOK_SIDE,
-        [SNAKE_DOWN] = ART_LOOK_DOWN, [SNAKE_LEFT] = ART_LOOK_SIDE,
-    };
     const snake_t *snake = _snake(ui, player);
     snake_dir_t dir = _look(ui, player);
+    /* directions are even if vertical and odd if horizontal */
+    const art_sprite_t *moods = &art_head[(dir & 1) ? ART_LOOK_SIDE : ART_LOOK_DOWN];
 
     if (!(snake->flags & SNAKE_FLAG_ALIVE)) {
         /* turn to the viewer to show the dizzy face */
-        return ART_LOOK_DOWN + ART_MOOD_DIZZY;
+        return &art_head[ART_LOOK_DOWN + ART_MOOD_DIZZY];
     }
     if (dir == SNAKE_UP) {
-        return ART_LOOK_UP;
+        return &art_back[player];
     }
     if (((ui->now / 128 + player * 7) % 24) == 0) {
-        return looks[dir] + ART_MOOD_BLINK;
+        return &moods[ART_MOOD_BLINK];
     }
     for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
         uint8_t fruit = ui->session.match.fruits[i].cell;
         if ((fruit != SNAKE_CELL_NONE) && (fruit == snake_neighbor(snake->head, dir))) {
-            return looks[dir] + ART_MOOD_EAT;
+            return &moods[ART_MOOD_EAT];
         }
     }
-    return looks[dir] + ART_MOOD_AWAKE;
+    return &moods[ART_MOOD_AWAKE];
 }
 
 void ui_snake_head(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player)
 {
     const snake_t *snake = _snake(ui, player);
+    const art_sprite_t *head = _head(ui, player);
     snake_dir_t dir = _look(ui, player);
     bool mirror = (dir == SNAKE_LEFT) && (snake->flags & SNAKE_FLAG_ALIVE);
     int x, y;
@@ -179,7 +178,7 @@ void ui_snake_head(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player)
         ui_sprite(ctx, &art_tongue[dir & 1], x, y, 0, mirror);
     }
     ui_snake_position(ui, player, &x, &y);
-    ui_sprite(ctx, &art_head[_head_picture(ui, player)], x, y, player, mirror);
+    ui_sprite(ctx, head, x, y, (head == &art_back[player]) ? 0 : player, mirror);
 }
 
 void ui_snake_reset(void)
@@ -234,7 +233,7 @@ void ui_snake_frame(const ui_t *ui, unsigned player)
     uint8_t cell = snake->head;
     snake_dir_t to = snake_opposite(snake_trail(snake, 0));
     lv_area_t tail = { .x1 = 1, .x2 = 0 };
-    unsigned picture = _head_picture(ui, player);
+    const art_sprite_t *picture = _head(ui, player);
     int x = 0, y = 0;
 
     if (end == 0) {

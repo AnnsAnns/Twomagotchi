@@ -39,8 +39,8 @@ SPRITES = [
     ("shadow", (8, 3), True, [[(art.shadow,)]]),
     ("fruit", (9, 10), False, [[(art.fruit, kind)] for kind in FRUITS]),
     ("head", (13, 14), True, [[(art.head, look, mood, p) for p in P]
-                              for look in ("down", "side", "up")
-                              for mood in (MOODS if look != "up" else MOODS[:1])]),
+                              for look in ("down", "side") for mood in MOODS]),
+    ("back", (13, 14), False, [[(art.back, i)] for i in range(len(P))]),
     ("face", (20, 21), True, [[(art.face, mood, p) for p in P] for mood in MOODS]),
     ("crown", (10, 12), True, [[(art.crown,)]]),
     ("petal", (4, 3), True, [[(art.petal, color) for color in (

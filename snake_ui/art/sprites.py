@@ -278,8 +278,8 @@ def _eye(c, x, y, mood, side=1):
         c.ellipse(x + 0.6 * side, y + 1.3, 0.45, 0.45, "#ffffff", 0.7)
 
 
-def head(look, mood, p):
-    """look: down (to the viewer), up (away) or side (to the right)"""
+def _skull(look, p):
+    """Shape of a head without a face"""
     c = Canvas(26, 26)
     if look == "side":
         c.blob([(13, 4), (19, 5.4), (23.4, 10), (24.4, 14.6), (21.4, 19.6), (14, 21.6),
@@ -288,8 +288,12 @@ def head(look, mood, p):
         c.blob([(13, 4), (19.4, 5.6), (23, 11), (22.8, 16.4), (18.6, 20.8), (13, 22),
                 (7.4, 20.8), (3.2, 16.4), (3, 11), (6.6, 5.6)], p["base"])
     c.shade(0, 3.6, p["dark"], 0.55, 1.6)
-    c.ellipse(12 if look == "side" else 13, 8, 6.4, 2.9, p["light"], 0.85, True, 1.0)
+    return c.ellipse(12 if look == "side" else 13, 8, 6.4, 2.9, p["light"], 0.85, True, 1.0)
 
+
+def head(look, mood, p):
+    """look: down (to the viewer) or side (to the right)"""
+    c = _skull(look, p)
     if look == "down":
         c.ellipse(13, 18.6, 6.6, 3.9, mix(p["light"], "#fffaf0", 0.6), 0.9, True, 0.4)
         _eye(c, 8.2, 13, mood)
@@ -305,7 +309,7 @@ def head(look, mood, p):
             c.stroke([(11.2, 19.4), (12.2, 18.6), (13.6, 19.6), (14.8, 18.8)], 0.9, p["line"])
         else:
             c.stroke(arc(13, 17.6, 2.2, 1.9, 25, 155, 10), 0.9, p["line"])
-    elif look == "side":
+    else:
         c.ellipse(19.4, 18.6, 6.2, 3.6, mix(p["light"], "#fffaf0", 0.6), 0.9, True, 0.4)
         _eye(c, 16.8, 12, mood, -1)
         c.ellipse(13, 16.8, 2, 1.3, BLUSH, 0.85, True)
@@ -315,8 +319,26 @@ def head(look, mood, p):
             c.ellipse(21, 18.6, 1.8, 0.8, "#ff8f9f", inside=True, angle=20)
         else:
             c.stroke(spline([(23.8, 16.4), (21, 18), (18, 17.6)], False), 0.9, p["line"])
+    return c.outline(0.9, p["line"])
+
+
+def back(player):
+    """Head that looks away from the viewer, with the pattern of the body"""
+    p = PLAYERS[player]
+    c = _skull("up", p)
+    if player == 0:
+        c.stroke(arc(13, 8, 14, 6, 20, 160), 3.6, p["accent"], 1, True)
+    elif player == 1:
+        for x, y in ((8.5, 13.5), (17.5, 13.5), (13, 17.5)):
+            c.ellipse(x, y, 1.6, 1.6, p["accent"], 1, True)
+    elif player == 2:
+        for y in (12, 16.6):
+            c.stroke([(7.5, y + 2.6), (13, y), (18.5, y + 2.6)], 1.9, p["accent"], 1, True)
     else:
-        c.poly([(13, 7), (16.4, 11), (13, 15.4), (9.6, 11)], p["accent"], 0.85, True, 0.3)
+        c.poly([(13, 10), (16.2, 14.2), (13, 18.4), (9.8, 14.2)], p["accent"], 1, True)
+    for x in (7.8, 18.2):
+        c.ellipse(x, 7, 1.8, 1.5, EYE, 1, True)
+        c.ellipse(x - 0.6, 6.4, 0.6, 0.5, "#ffffff", 0.9, True)
     return c.outline(0.9, p["line"])
 
 

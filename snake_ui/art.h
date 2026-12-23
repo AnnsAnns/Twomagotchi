@@ -28,7 +28,6 @@ extern "C" {
 enum {
     ART_LOOK_DOWN = 0,          /**< to the viewer */
     ART_LOOK_SIDE = 4,          /**< to the right */
-    ART_LOOK_UP = 8,            /**< away from the viewer, there is only one mood */
 };
 
 /** @brief Moods of a head, to be added to the view */
@@ -68,6 +67,7 @@ extern const art_sprite_t art_stump[];
 extern const art_sprite_t art_shadow[];
 extern const art_sprite_t art_fruit[];      /**< SNAKE_FRUIT_KINDS pictures */
 extern const art_sprite_t art_head[];       /**< ART_LOOK_* + ART_MOOD_*, one variant per player */
+extern const art_sprite_t art_back[];       /**< heads that look away, one per player */
 extern const art_sprite_t art_face[];       /**< large heads, ART_MOOD_*, one variant per player */
 extern const art_sprite_t art_crown[];
 extern const art_sprite_t art_petal[];      /**< four colors */
