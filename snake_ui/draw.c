@@ -47,8 +47,12 @@ static inline void _blend(lv_color_t *pixel, lv_color_t color, lv_opa_t opa)
 
 static bool _clip(const lv_draw_ctx_t *ctx, lv_area_t *area, int x, int y, int w, int h)
 {
-    lv_area_set(area, x, y, x + w - 1, y + h - 1);
-    return _lv_area_intersect(area, area, ctx->clip_area);
+    /* called too often to use _lv_area_intersect() */
+    area->x1 = MAX(x, ctx->clip_area->x1);
+    area->y1 = MAX(y, ctx->clip_area->y1);
+    area->x2 = MIN(x + w - 1, ctx->clip_area->x2);
+    area->y2 = MIN(y + h - 1, ctx->clip_area->y2);
+    return (area->x1 <= area->x2) && (area->y1 <= area->y2);
 }
 
 void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,

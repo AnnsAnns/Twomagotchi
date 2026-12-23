@@ -79,21 +79,23 @@ static void _draw_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, bool
     const snake_t *snake = _snake(ui, player);
     int head = snake->len * ART_CELL - ART_CELL / 2 + _progress(ui, player);
     int tail = _tail_tip(ui, player);
-    uint8_t cell = snake->head;
+    int x = ui_cell_x(snake->head);
+    int y = ui_cell_y(snake->head) + (shadow ? SHADOW_Y : 0);
     ui_tube_t tube = {
         .skin = shadow ? NULL : art_skin[player],
         .to = snake_opposite(snake_trail(snake, 0)),
     };
 
     /* from the head to the cell that the tail is just leaving */
-    for (int i = 0; (i <= snake->len) && (cell != SNAKE_CELL_NONE); i++) {
+    for (int i = 0; i <= snake->len; i++) {
         int start = (snake->len - i) * ART_CELL;
 
         tube.from = (i < (int)SNAKE_LEN_MAX) ? snake_trail(snake, i) : snake_opposite(tube.to);
         tube.start = tail - start;
         tube.end = head - start;
-        ui_tube(ctx, ui_cell_x(cell), ui_cell_y(cell) + (shadow ? SHADOW_Y : 0), &tube);
-        cell = snake_neighbor(cell, tube.from);
+        ui_tube(ctx, x, y, &tube);
+        x += ui_dir_x[tube.from] * ART_CELL;
+        y += ui_dir_y[tube.from] * ART_CELL;
         tube.to = snake_opposite(tube.from);
     }
 }
