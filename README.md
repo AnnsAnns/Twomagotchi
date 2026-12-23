@@ -101,13 +101,26 @@ make BOARD=adafruit-feather-nrf52840-sense
 make BOARD=adafruit-feather-nrf52840-sense flash term
 ```
 
-If the board does not enter the UF2 bootloader automatically, double-tap the
-reset button and copy the generated image manually:
+If the board does not enter the UF2 bootloader automatically, there are two ways
+to start it. Then flash again.
 
-```sh
-make BOARD=adafruit-feather-nrf52840-sense uf2
-# copy bin/adafruit-feather-nrf52840-sense/twomagotchi.uf2 to the mounted drive
-```
+- Enter `bootloader` in the shell of RIOT.
+- Double-tap the reset button.
+
+### The display stays white
+
+If the SoftDevice in the flash is damaged, the bootloader still works, but it
+cannot start any firmware. The display stays white, and `lsusb` does not show the
+board. An interrupted update of the SoftDevice causes this. `make flash` does not
+notice it, because it only reads the version number.
+
+1. Double-tap the reset button. The drive `FTHRSNSBOOT` appears.
+2. Copy [`s140_nrf52_6.1.1_softdevice.uf2`][softdevice] to this drive.
+3. Do not disconnect the board before the drive disappears.
+
+The firmware that you flashed before starts after this.
+
+[softdevice]: https://github.com/adafruit/Adafruit_nRF52_Bootloader/tree/master/lib/softdevice/s140_nrf52_6.1.1
 
 For a CoAP-only build without the display (for example on `native`):
 
