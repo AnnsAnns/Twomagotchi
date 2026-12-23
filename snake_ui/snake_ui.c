@@ -72,6 +72,8 @@ void ui_dirty_sprite(const ui_t *ui, lv_area_t *last, const art_sprite_t *sprite
 
 void ui_show(ui_t *ui, const ui_scene_t *scene)
 {
+    /* what the last scene has marked would already show the new one */
+    _lv_inv_area(NULL, NULL);
     ui->scene = scene;
     ui->since = ui->now;
     ui->reveal = 0;
@@ -153,7 +155,9 @@ void snake_ui_init(void)
                         LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS, NULL);
     _ui.now = lv_tick_get();
     ui_show(&_ui, &ui_title);
-    _ui.reveal = UI_WIDTH / 2;      /* LVGL draws the first scene as a whole */
+    /* the first scene does not need a curtain */
+    _ui.reveal = UI_WIDTH / 2;
+    ui_dirty(&_ui, 0, 0, UI_WIDTH, UI_HEIGHT);
     /* run in every call of lv_timer_handler(), and then let LVGL draw */
     lv_timer_create(_on_frame, 0, &_ui);
     lv_timer_set_period(_lv_disp_get_refr_timer(NULL), 0);
