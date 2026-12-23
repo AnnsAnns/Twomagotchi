@@ -1,4 +1,5 @@
-"""Small drawing toolkit: smooth shapes at 8x resolution, scaled down to pixels.
+"""
+Small drawing toolkit: smooth shapes at 8x resolution, scaled down to pixels.
 
 All coordinates are given in pixels of the final sprite.
 """
@@ -22,7 +23,7 @@ def mix(a, b, t):
     return "#%02x%02x%02x" % tuple(int(round(v * 255)) for v in c)
 
 
-def spline(points, closed=True, steps=12):
+def spline(points, closed=True):
     """Smooth curve through all points (Catmull-Rom)"""
     n = len(points)
     out = []
@@ -30,7 +31,7 @@ def spline(points, closed=True, steps=12):
         p = [np.array(points[(i + k) % n] if closed
                       else points[min(max(i + k, 0), n - 1)], float)
              for k in (-1, 0, 1, 2)]
-        for t in np.linspace(0, 1, steps, endpoint=False):
+        for t in np.linspace(0, 1, 12, endpoint=False):
             out.append(tuple(0.5 * (2 * p[1] + (p[2] - p[0]) * t
                                     + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t ** 2
                                     + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t ** 3)))
@@ -45,6 +46,11 @@ def arc(cx, cy, rx, ry, start, end, steps=24):
             for a in np.linspace(start, end, steps + 1)]
 
 
+def around(cx, cy, rx, ry, count, start=-90):
+    """Points at equal distances on an ellipse"""
+    return arc(cx, cy, rx, ry, start, start + 360, count)[:-1]
+
+
 class Canvas:
     """RGBA image with premultiplied alpha"""
 
@@ -52,49 +58,26 @@ class Canvas:
         self.w, self.h = w, h
         self.px = np.zeros((h * S, w * S, 4))
 
-    # masks -----------------------------------------------------------------
-    # A mask is a tuple of the covered part of the canvas and its opacity. It is
-    # limited to the bounding box to keep small shapes on large canvases fast.
+    # painting --------------------------------------------------------------
 
-    def _mask(self, points, pad, draw, blur=0):
+    def _paint(self, points, draw, color, opacity, inside, blur=0, pad=0):
+        """Paint a shape, limited to its bounding box to be fast on large canvases"""
         pad = int((pad + 3 * blur + 1) * S)
         pts = np.array(points, float) * S
         x0, y0 = np.maximum(pts.min(axis=0).astype(int) - pad, 0)
         x1, y1 = np.minimum(pts.max(axis=0).astype(int) + pad, (self.w * S, self.h * S))
         if x1 <= x0 or y1 <= y0:
-            return (slice(0, 0), slice(0, 0)), np.zeros((0, 0))
+            return self
         img = Image.new("L", (int(x1 - x0), int(y1 - y0)))
         draw(ImageDraw.Draw(img), [tuple(p) for p in pts - (x0, y0)])
         if blur:
             img = img.filter(ImageFilter.GaussianBlur(blur * S))
-        return (slice(y0, y1), slice(x0, x1)), np.asarray(img) / 255
+        where = slice(y0, y1), slice(x0, x1)
+        return self._blend(where, np.asarray(img) / 255 * opacity, color, inside)
 
-    def m_poly(self, points, blur=0):
-        return self._mask(points, 0, lambda d, pts: d.polygon(pts, fill=255), blur)
-
-    def m_ellipse(self, cx, cy, rx, ry, blur=0, angle=0):
-        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-        return self.m_poly([(cx + x * c - y * s, cy + x * s + y * c)
-                            for x, y in arc(0, 0, rx, ry, 0, 360, 72)], blur)
-
-    def m_stroke(self, points, width, blur=0):
-        r = width * S / 2
-
-        def draw(d, pts):
-            for a, b in zip(pts, pts[1:]):
-                n = np.array([a[1] - b[1], b[0] - a[0]], float)
-                n *= r / (np.hypot(*n) or 1)
-                d.polygon([tuple(a + n), tuple(b + n), tuple(b - n), tuple(a - n)], fill=255)
-            for x, y in pts:
-                d.ellipse((x - r, y - r, x + r, y + r), fill=255)
-        return self._mask(points, width / 2, draw, blur)
-
-    # painting --------------------------------------------------------------
-
-    def paint(self, mask, color, opacity=1.0, inside=False):
-        """Paint a mask; inside=True keeps the current silhouette"""
-        where, a = mask
-        a = (a * opacity)[..., None]
+    def _blend(self, where, alpha, color, inside):
+        """Color a part of the canvas; inside=True keeps the current silhouette"""
+        a = alpha[..., None]
         px = self.px[where]
         if inside:
             px[..., :3] += (rgb(color) * px[..., 3:] - px[..., :3]) * a
@@ -104,26 +87,38 @@ class Canvas:
             px[..., 3:] += a
         return self
 
-    def ellipse(self, cx, cy, rx, ry, color, opacity=1.0, inside=False, blur=0, angle=0):
-        return self.paint(self.m_ellipse(cx, cy, rx, ry, blur, angle), color, opacity, inside)
-
     def poly(self, points, color, opacity=1.0, inside=False, blur=0):
-        return self.paint(self.m_poly(points, blur), color, opacity, inside)
+        return self._paint(points, lambda d, pts: d.polygon(pts, fill=255), color, opacity, inside,
+                           blur)
 
     def blob(self, points, color, opacity=1.0, inside=False, blur=0):
         return self.poly(spline(points), color, opacity, inside, blur)
 
-    def stroke(self, points, width, color, opacity=1.0, inside=False, blur=0):
-        return self.paint(self.m_stroke(points, width, blur), color, opacity, inside)
+    def ellipse(self, cx, cy, rx, ry, color, opacity=1.0, inside=False, blur=0, angle=0):
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        return self.poly([(cx + x * c - y * s, cy + x * s + y * c)
+                          for x, y in arc(0, 0, rx, ry, 0, 360, 72)], color, opacity, inside, blur)
 
-    def put(self, other, x=0, y=0, opacity=1.0):
+    def stroke(self, points, width, color, opacity=1.0, inside=False, blur=0):
+        r = width * S / 2
+
+        def draw(d, pts):
+            for a, b in zip(pts, pts[1:]):
+                n = np.array([a[1] - b[1], b[0] - a[0]], float)
+                n *= r / (np.hypot(*n) or 1)
+                d.polygon([tuple(a + n), tuple(b + n), tuple(b - n), tuple(a - n)], fill=255)
+            for x, y in pts:
+                d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        return self._paint(points, draw, color, opacity, inside, blur, width / 2)
+
+    def put(self, other, x=0, y=0):
         """Draw another canvas on top, x and y may be fractions"""
         dx, dy = int(round(x * S)), int(round(y * S))
         src = np.zeros_like(self.px)
         h, w = self.px.shape[:2]
         oh, ow = other.px.shape[:2]
         x0, y0, x1, y1 = max(dx, 0), max(dy, 0), min(dx + ow, w), min(dy + oh, h)
-        src[y0:y1, x0:x1] = other.px[y0 - dy:y1 - dy, x0 - dx:x1 - dx] * opacity
+        src[y0:y1, x0:x1] = other.px[y0 - dy:y1 - dy, x0 - dx:x1 - dx]
         self.px = src + self.px * (1 - src[..., 3:])
         return self
 
@@ -154,7 +149,7 @@ class Canvas:
         dx, dy = int(dx * S), int(dy * S)
         # nothing comes back in from the other side of the canvas
         a = np.pad(a, ((0, dy), (0, dx)))[dy:, dx:]
-        return self.paint((slice(None), 1 - a), color, opacity, inside=True)
+        return self._blend(slice(None), (1 - a) * opacity, color, True)
 
     def scaled(self, zoom):
         """The same picture with a different number of pixels"""

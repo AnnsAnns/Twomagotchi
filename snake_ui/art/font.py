@@ -1,4 +1,5 @@
-"""Rounded font, defined by the center lines of its strokes.
+"""
+Rounded font, defined by the center lines of its strokes.
 
 A glyph is "width | stroke | stroke ...". Capital letters reach from y = 0 to the
 baseline at y = 8, small letters start at y = 2, descenders end at y = 11.
@@ -163,15 +164,15 @@ def strokes(char):
     return float(width), lines
 
 
-def draw_text(canvas, text, x, y, color, size=1.0, weight=2.0, gap=3.0, opacity=1.0, inside=False):
-    """Draw with the top of the capital letters' center line at y, return the end"""
+def text_lines(text, x, y, size=1.0, gap=3.0):
+    """Polylines with their relative weight, the capital letters begin at y"""
+    lines = []
     for char in text:
-        width, lines = strokes(char)
-        for line, relative in lines:
-            canvas.stroke([(x + px * size, y + py * size) for px, py in line],
-                          weight * relative, color, opacity, inside)
+        width, glyph = strokes(char)
+        lines += [([(x + px * size, y + py * size) for px, py in line], relative)
+                  for line, relative in glyph]
         x += width * size + gap
-    return x - gap
+    return lines
 
 
 def text_width(text, size=1.0, gap=3.0):

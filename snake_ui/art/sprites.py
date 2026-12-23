@@ -1,4 +1,5 @@
-"""All graphics of the snake game.
+"""
+All graphics of the snake game.
 
 Each function draws one sprite in final pixels, see canvas.py. To use a picture
 from a file instead, return Image.open("file.png").convert("RGBA").
@@ -6,11 +7,10 @@ from a file instead, return Image.open("file.png").convert("RGBA").
 
 import math
 
-from canvas import Canvas, arc, mix, spline
-from font import strokes, text_width
+from canvas import Canvas, arc, around, mix, spline
+from font import text_lines, text_width
 
 INK = "#5a3a22"
-CREAM = "#fff6dc"
 GRASS = "#7cc650"
 LEAF = "#52a83e"
 LEAF_DARK = "#2b7a42"
@@ -58,9 +58,8 @@ def flower(petal, heart=None):
     c.ellipse(3.4, 11.8, 2.5, 1.2, "#4d9c40", angle=28)
     c.ellipse(8.8, 12, 2.5, 1.2, "#4d9c40", angle=-28)
     if heart:
-        for a in range(5):
-            c.ellipse(6 + 2.7 * math.cos(a * 1.2566 - 1.57), 5.6 + 2.7 * math.sin(a * 1.2566 - 1.57),
-                      2, 2, petal)
+        for x, y in around(6, 5.6, 2.7, 2.7, 5):
+            c.ellipse(x, y, 2, 2, petal)
         c.shade(0, 1.6, mix(petal, "#7a5a9a", 0.45), 0.5, 0.8)
         c.ellipse(6, 5.6, 1.7, 1.6, heart)
     else:
@@ -74,9 +73,8 @@ def flower(petal, heart=None):
 def clover():
     c = Canvas(12, 10)
     for x, y in ((3.4, 5), (8.4, 4.2), (6, 7)):
-        for a in (-90, 30, 150):
-            c.ellipse(x + 1.1 * math.cos(math.radians(a)), y + 1.1 * math.sin(math.radians(a)),
-                      1.15, 1.15, LEAF)
+        for leaf_x, leaf_y in around(x, y, 1.1, 1.1, 3):
+            c.ellipse(leaf_x, leaf_y, 1.15, 1.15, LEAF)
         c.ellipse(x, y, 0.5, 0.5, LEAF_LIGHT)
     return c.outline(0.5, LEAF_DARK, 0.5)
 
@@ -98,14 +96,13 @@ def bush(flowers):
     leaves(c, [(13, 9.6, 8.2, 7.4), (6.6, 13.4, 5.8, 5.8), (19.4, 13.4, 5.8, 5.8),
                (13, 14.6, 7, 5.6)])
     for x, y in ((7, 11.4), (18.6, 10.6), (13.4, 16.4)) if flowers else ():
-        for a in range(5):
-            c.ellipse(x + 1.35 * math.cos(a * 1.2566), y + 1.35 * math.sin(a * 1.2566), 1.05, 1.05,
-                      "#ffd9e8")
+        for petal_x, petal_y in around(x, y, 1.35, 1.35, 5, 0):
+            c.ellipse(petal_x, petal_y, 1.05, 1.05, "#ffd9e8")
         c.ellipse(x, y, 0.85, 0.85, "#ffb93d")
     return c.outline(0.9, LEAF_LINE)
 
 
-def tree(fruit):
+def tree():
     c = Canvas(52, 62)
     c.ellipse(26, 57, 14, 3.6, SHADOW, 0.4, blur=0.3)
     c.poly(spline([(21.6, 38), (21, 48), (15.6, 56), (22, 55.4), (26, 57.6), (30, 55.4),
@@ -120,16 +117,16 @@ def tree(fruit):
                      True)
     for x, y in ((14, 28), (38, 26), (26, 35)):
         crown.ellipse(x, y + 0.8, 4, 3.8, LEAF_LINE, 0.6, True)
-        crown.ellipse(x, y, 3.4, 3.4, fruit)
+        crown.ellipse(x, y, 3.4, 3.4, "#ea4a40")
         crown.ellipse(x + 0.6, y + 1.2, 2.2, 1.7, "#a81f33", 0.5, True, 0.6)
         crown.ellipse(x - 1.1, y - 1.2, 1, 0.9, "#ffffff", 0.9)
         crown.stroke([(x, y - 3), (x + 0.9, y - 4.6)], 0.9, BARK_DARK)
     return c.put(crown.outline(0.9, LEAF_LINE))
 
 
-def house(roof, door):
+def house():
     """Home of the snakes"""
-    line = "#7a4a2a"
+    roof, door, line = "#4aa7d8", "#d9713e", "#7a4a2a"
     c = Canvas(62, 58)
     c.ellipse(31, 53.4, 29, 4, SHADOW, 0.4, blur=0.4)
     walls = Canvas(62, 58)
@@ -212,11 +209,10 @@ def shadow():
     return Canvas(16, 7).ellipse(8, 3.5, 6.2, 2.3, SHADOW, 0.42, blur=0.3)
 
 
-def leaf(c, x, y, angle, size=1.0):
-    c.ellipse(x, y, 2.5 * size, 1.3 * size, "#6cbf47", angle=angle)
-    a = math.radians(angle)
-    c.stroke([(x - 1.6 * size * math.cos(a), y - 1.6 * size * math.sin(a)),
-              (x + 1.6 * size * math.cos(a), y + 1.6 * size * math.sin(a))], 0.5, LEAF_DARK, 0.7)
+def leaf(c, x, y, angle):
+    c.ellipse(x, y, 2.5, 1.3, "#6cbf47", angle=angle)
+    dx, dy = 1.6 * math.cos(math.radians(angle)), 1.6 * math.sin(math.radians(angle))
+    c.stroke([(x - dx, y - dy), (x + dx, y + dy)], 0.5, LEAF_DARK, 0.7)
 
 
 def fruit(kind):
@@ -437,12 +433,10 @@ def skin(player):
     if player == 0:
         c.poly([(0, 5), (16, 5), (16, 10), (0, 10)], p["accent"])
     elif player == 1:
-        for y in (-4, 12):
-            c.ellipse(5, y, 1.8, 1.8, p["accent"])
         c.ellipse(11, 4, 1.8, 1.8, p["accent"])
         c.ellipse(5, 12, 1.8, 1.8, p["accent"])
     elif player == 2:
-        for y in (-8, 0, 8, 16):
+        for y in (0, 8, 16):
             c.stroke([(1, y + 1), (8, y + 6), (15, y + 1)], 2.4, p["accent"])
     else:
         for y in (0, 8, 16):
@@ -463,9 +457,8 @@ def puff(age):
     """Cloud of dust that gets larger and thinner, age from 0 to 3"""
     c = Canvas(28, 26)
     spread, size = (3, 6, 8, 9.4)[age], (5.4, 5.2, 3.9, 2.2)[age]
-    for i in range(6):
-        a = i * math.pi / 3 + 0.4
-        c.ellipse(14 + spread * math.cos(a), 13 + spread * 0.85 * math.sin(a), size, size, "#ffffff")
+    for x, y in around(14, 13, spread, spread * 0.85, 6, 23):
+        c.ellipse(x, y, size, size, "#ffffff")
     if age < 2:
         c.ellipse(14, 13, 5, 4.6, "#ffffff")
     c.shade(1, 3, "#cfe0c4", 0.9, 1)
@@ -478,14 +471,11 @@ def spark(age):
     """Ring of small stars, age from 0 to 3"""
     c = Canvas(30, 30)
     spread, size = (5, 8.4, 11, 12.4)[age], (2.4, 3.4, 2.8, 1.5)[age]
-    for i in range(6):
-        a = i * math.pi / 3 + 0.26 + age * 0.12
-        x, y = 15 + spread * math.cos(a), 15 + spread * math.sin(a)
-        points = []
-        for k in range(8):
-            r = size if k % 2 == 0 else size * 0.38
-            points.append((x + r * math.cos(k * math.pi / 4), y + r * math.sin(k * math.pi / 4)))
-        c.poly(points, "#fffbe0" if i % 2 else "#ffe05e")
+    for i, (x, y) in enumerate(around(15, 15, spread, spread, 6, 15 + age * 7)):
+        tips = around(x, y, size, size, 4, 0)
+        notches = around(x, y, size * 0.38, size * 0.38, 4, 45)
+        c.poly([point for pair in zip(tips, notches) for point in pair],
+               "#fffbe0" if i % 2 else "#ffe05e")
     return c.outline(0.6, "#e08a1e", 0.9)
 
 
@@ -508,16 +498,6 @@ def _sticker(lines, weight, color, angle, w, h):
     return c.put(fill).rotated(angle)
 
 
-def _placed(text, size, x, y, gap):
-    lines = []
-    for char in text:
-        width, glyph = strokes(char)
-        lines += [([(x + px * size, y + py * size) for px, py in line], relative)
-                  for line, relative in glyph]
-        x += width * size + gap
-    return lines
-
-
 # "Twomagotchi" in Japanese, it starts with the kanji for 2
 LOGO = (("二", None, 0), ("マ", "#fcb92e", -3), ("ゴ", "#4cb4ea", 3), ("ッ", "#8fcf4a", -4),
         ("チ", "#b184e2", 4))
@@ -527,9 +507,8 @@ def logo(index):
     """Letter of the title, the two strokes of the kanji are snakes"""
     char, color, angle = LOGO[index]
     if color:
-        size = 4.6
-        return _sticker(_placed(char, size, 30 - strokes(char)[0] * size / 2, 14, 0), 10, color,
-                        angle, 60, 68)
+        left = 30 - text_width(char, 4.6) / 2
+        return _sticker(text_lines(char, left, 14, 4.6), 10, color, angle, 60, 68)
     c = Canvas(60, 68)
     for player, tail, x, y in ((1, 47, 21, 19), (0, 11, 45, 47)):
         p = PLAYERS[player]
@@ -554,4 +533,4 @@ def count(text):
     color = {"3": "#f2694f", "2": "#fcb92e", "1": "#4cb4ea"}.get(text, "#7ccf45")
     size, weight, gap = 4, 9, 11
     w = int(text_width(text, size, gap) + 30)
-    return _sticker(_placed(text, size, 15, 12, gap), weight, color, 0, w, 60)
+    return _sticker(text_lines(text, 15, 12, size, gap), weight, color, 0, w, 60)

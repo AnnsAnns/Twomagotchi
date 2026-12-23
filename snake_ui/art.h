@@ -35,7 +35,7 @@ enum {
     ART_MOOD_AWAKE,
     ART_MOOD_BLINK,
     ART_MOOD_EAT,
-    ART_MOOD_DIZZY,
+    ART_MOOD_DIZZY,             /**< there is no view from the side */
 };
 
 /** @brief 16 colors with opacity */
@@ -69,20 +69,20 @@ static inline unsigned art_index(const uint8_t *row, unsigned x)
 
 extern const art_sprite_t art_grass[];      /**< three patterns, two brightnesses */
 extern const art_sprite_t art_flower[];     /**< four kinds */
-extern const art_sprite_t art_clover[];
+extern const art_sprite_t art_clover[];     /**< small plant without a flower */
 extern const art_sprite_t art_bush[];       /**< without and with flowers */
-extern const art_sprite_t art_tree[];
+extern const art_sprite_t art_tree[];       /**< tree with fruits */
 extern const art_sprite_t art_grove[];      /**< trees at the horizon */
-extern const art_sprite_t art_house[];
-extern const art_sprite_t art_balloon[];
-extern const art_sprite_t art_cloud[];
-extern const art_sprite_t art_stump[];
-extern const art_sprite_t art_shadow[];
+extern const art_sprite_t art_house[];      /**< home of the snakes */
+extern const art_sprite_t art_balloon[];    /**< balloon with a present */
+extern const art_sprite_t art_cloud[];      /**< cloud in the sky */
+extern const art_sprite_t art_stump[];      /**< seat for a resting snake */
+extern const art_sprite_t art_shadow[];     /**< shadow below a fruit */
 extern const art_sprite_t art_fruit[];      /**< SNAKE_FRUIT_KINDS pictures */
 extern const art_sprite_t art_head[];       /**< ART_LOOK_* + ART_MOOD_*, one variant per player */
 extern const art_sprite_t art_back[];       /**< heads that look away, one per player */
 extern const art_sprite_t art_face[];       /**< large heads, ART_MOOD_*, one variant per player */
-extern const art_sprite_t art_crown[];
+extern const art_sprite_t art_crown[];      /**< for the winner */
 extern const art_sprite_t art_petal[];      /**< four colors */
 extern const art_sprite_t art_coil[];       /**< bodies of resting snakes, one per player */
 extern const art_sprite_t art_tongue[];     /**< down and side */

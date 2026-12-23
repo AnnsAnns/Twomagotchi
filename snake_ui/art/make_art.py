@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draw all graphics and write them as C arrays for the microcontroller.
+"""
+Draw all graphics and write them as C arrays for the microcontroller.
 
 usage: make_art.py <art.c> [<preview.png>]
 
@@ -16,7 +17,7 @@ from PIL import Image
 
 import sprites as art
 from canvas import Canvas
-from font import BASELINE, GLYPHS, draw_text, strokes
+from font import BASELINE, GLYPHS, text_lines, text_width
 
 P = art.PLAYERS
 FRUITS = ("apple", "orange", "pear", "peach", "cherry")
@@ -30,8 +31,8 @@ SPRITES = [
         ("#ffffff", "#ffc83d"), ("#ff8fb0",), ("#ffe36a",), ("#dcc6ff", "#ffd96a"))]),
     ("clover", (6, 5), True, [[(art.clover,)]]),
     ("bush", (13, 13), True, [[(art.bush, flowers)] for flowers in (False, True)]),
-    ("tree", (26, 57), True, [[(art.tree, "#ea4a40")]]),
-    ("house", (31, 53), True, [[(art.house, "#4aa7d8", "#d9713e")]]),
+    ("tree", (26, 57), True, [[(art.tree,)]]),
+    ("house", (31, 53), True, [[(art.house,)]]),
     ("balloon", (11, 22), True, [[(art.balloon,)]]),
     ("grove", (20, 14), True, [[(art.grove,)]]),
     ("cloud", (29, 12), True, [[(art.cloud,)]]),
@@ -39,7 +40,8 @@ SPRITES = [
     ("shadow", (8, 3), True, [[(art.shadow,)]]),
     ("fruit", (9, 10), False, [[(art.fruit, kind)] for kind in FRUITS]),
     ("head", (13, 14), True, [[(art.head, look, mood, p) for p in P]
-                              for look in ("down", "side") for mood in MOODS]),
+                              for look, moods in (("down", MOODS), ("side", MOODS[:3]))
+                              for mood in moods]),
     ("back", (13, 14), False, [[(art.back, i)] for i in range(len(P))]),
     ("face", (20, 21), True, [[(art.face, mood, p) for p in P] for mood in MOODS]),
     ("crown", (10, 12), True, [[(art.crown,)]]),
@@ -105,10 +107,15 @@ def rgb565(color):
     return (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2)
 
 
-def c_bytes(values, per_line=16, fmt="0x%02x"):
+def c_lines(fmt, values, per_line=16, indent=4):
+    """Values of a C array"""
     values = [fmt % v for v in values]
-    return "\n".join("    " + ", ".join(values[i:i + per_line]) + ","
+    return "\n".join(" " * indent + ", ".join(values[i:i + per_line]) + ","
                      for i in range(0, len(values), per_line))
+
+
+def c_colors(colors, indent):
+    return c_lines("RGB(0x%06x)", [rgb565(c) for c in colors], 4, indent)
 
 
 def pack(indexes):
@@ -122,11 +129,9 @@ def pack(indexes):
 def c_palettes(name, palettes):
     out = ["static const art_palette_t _%s_palettes[] = {" % name]
     for palette in palettes:
-        out += ["    {", "        .color = {"]
-        colors = ["RGB(0x%06x)" % rgb565(c[:3]) for c in palette]
-        out += ["            " + ", ".join(colors[i:i + 4]) + "," for i in range(0, 16, 4)]
-        out += ["        },", "        .opa = { %s }," % ", ".join(
-            "%d" % round(c[3] * 255) for c in palette), "    },"]
+        out += ["    {", "        .color = {", c_colors(palette, 12), "        },",
+                "        .opa = { %s }," % ", ".join("%d" % round(c[3] * 255) for c in palette),
+                "    },"]
     return "\n".join(out + ["};"])
 
 
@@ -153,7 +158,8 @@ def export_sprite(entry):
         for i in indexes:
             h, w = i.shape
             n = len(items)
-            code.append("static const uint8_t _%s_map%d[] = {\n%s\n};" % (name, n, c_bytes(pack(i))))
+            code.append("static const uint8_t _%s_map%d[] = {\n%s\n};"
+                        % (name, n, c_lines("0x%02x", pack(i))))
             items.append("    { .map = _%s_map%d, .palettes = _%s_palettes,\n"
                          "      .width = %d, .height = %d, .x = %d, .y = %d }," % (name, n, base, w, h, x, y))
             preview += [palette[i] for palette in palettes]
@@ -166,27 +172,18 @@ def export_skins():
     for player in range(len(P)):
         out.append("    {")
         for row in render((art.skin, player)):
-            colors = ["RGB(0x%06x)" % rgb565(c[:3]) for c in row]
-            out += ["        {"] + ["            " + ", ".join(colors[i:i + 4]) + ","
-                                    for i in range(0, 16, 4)] + ["        },"]
+            out += ["        {", c_colors(row, 12), "        },"]
         out.append("    },")
     return "\n".join(out + ["};"])
 
 
 def export_bend():
     """Position across (1/8 pixel) and along the body in a curve from the top to the left"""
-    values = []
-    for y in range(16):
-        for x in range(16):
-            values += [min(255, round(math.hypot(x + 0.5, y + 0.5) * 8)),
-                       int(math.atan2(y + 0.5, x + 0.5) / (math.pi / 2) * 16)]
-    rows = ["    { " + ", ".join("{ %d, %d }" % (values[i + 2 * k], values[i + 2 * k + 1])
-                                 for k in range(16)) + " }," for i in range(0, len(values), 32)]
-    rows = [r.replace("}, { ", "},\n      { ", 16) if len(r) > 100 else r for r in rows]
     out = []
-    for i in range(0, len(values), 32):
-        cells = ["{ %d, %d }" % (values[i + 2 * k], values[i + 2 * k + 1]) for k in range(16)]
-        out.append("    {\n        %s,\n        %s,\n    }," % (", ".join(cells[:8]), ", ".join(cells[8:])))
+    for y in range(16):
+        cells = [(min(255, round(math.hypot(x + 0.5, y + 0.5) * 8)),
+                  math.atan2(y + 0.5, x + 0.5) / (math.pi / 2) * 16) for x in range(16)]
+        out += ["    {", c_lines("{ %d, %d }", cells, 4, 8), "    },"]
     return "const uint8_t art_bend[ART_CELL][ART_CELL][2] = {\n%s\n};" % "\n".join(out)
 
 
@@ -198,9 +195,10 @@ def export_font(name, size=1.0, weight=2.0, gap=3.0, line=16, chars=None):
     # LVGL also reads the entry behind the end of the range
     bits, glyphs, ids = [], ["    { 0 },"], [0] * (ord(chars[-1]) - ord(chars[0]) + 2)
     for n, char in enumerate(chars):
-        width = strokes(char)[0] * size
+        width = text_width(char, size)
         c = Canvas(int(width + weight * 2 + 8), line + 4)
-        draw_text(c, char, 2 + weight / 2, top, "#ffffff", size, weight, gap)
+        for points, relative in text_lines(char, 2 + weight / 2, top, size):
+            c.stroke(points, weight * relative, "#ffffff")
         alpha = (c.pixels()[..., 3] * 15).round().astype(int)
         ys, xs = np.nonzero(alpha)
         x0, y0, x1, y1 = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) else (2, 0, 2, 0)
@@ -243,7 +241,7 @@ const lv_font_t art_{0} = {{
     .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,
     .line_height = {6}, .base_line = {7},
     .dsc = &_{0}_dsc, .fallback = LV_FONT_DEFAULT,
-}};""".format(name, c_bytes(data), "\n".join(glyphs), c_bytes(ids, fmt="%d"),
+}};""".format(name, c_lines("0x%02x", data), "\n".join(glyphs), c_lines("%d", ids),
               ord(chars[0]), len(ids) - 1, line, line - bottom)
 
 

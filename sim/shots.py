@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Play scripts in the simulator and save pictures of the display.
+"""
+Play scripts in the simulator and save pictures of the display.
 
 usage: shots.py <snake_sim.elf> <output directory> [<script> ...]
 
