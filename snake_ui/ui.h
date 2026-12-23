@@ -148,6 +148,16 @@ void ui_text_small(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const cha
 int ui_text_width(const char *text);
 
 /**
+ * @brief   Move the clouds behind the title and the lobby
+ */
+void ui_meadow_frame(const ui_t *ui);
+
+/**
+ * @brief   Draw sky, hills and meadow behind the title and the lobby
+ */
+void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
+
+/**
  * @brief   Begin to type a text into the speech bubble, use a printf format
  */
 void ui_say(ui_t *ui, const char *format, ...);
