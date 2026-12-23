@@ -1,0 +1,154 @@
+#pragma once
+
+/**
+ * @ingroup     snake_ui
+ * @{
+ *
+ * @file
+ * @brief       Internal interface between the scenes and the drawing functions
+ */
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lvgl/lvgl.h"
+
+#include "art.h"
+#include "snake_session.h"
+#include "snake_ui.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define UI_WIDTH        (320)
+#define UI_HEIGHT       (240)
+#define UI_LINE         (17)        /**< distance between two lines of text */
+#define UI_TEXT_MAX     (128U)      /**< size of the text in the speech bubble */
+
+/** @brief Characters that switch the color of a text */
+#define UI_PLAYER_CHAR(player)  ((char)((player) + 1))
+#define UI_PLAIN_CHAR           '\x05'
+
+/** @brief Color from 0xRRGGBB, to be used in expressions */
+#define UI_RGB(c)       ((lv_color_t)ART_RGB(c))
+
+/** @name Colors of the user interface
+ * @{
+ */
+#define UI_INK          UI_RGB(0x6b4a2b)
+#define UI_CREAM        UI_RGB(0xfff6dc)
+#define UI_SHADE        UI_RGB(0x3f7a3a)
+#define UI_ORANGE       UI_RGB(0xf7a13a)
+#define UI_WHITE        UI_RGB(0xffffff)
+/** @} */
+
+typedef struct ui_scene ui_scene_t;
+
+/** @brief State of the user interface */
+typedef struct {
+    const ui_scene_t *scene;    /**< visible scene */
+    uint32_t now;               /**< time of this frame in milliseconds */
+    uint32_t since;             /**< time when the scene became visible */
+    snake_session_t session;    /**< current match */
+    bool stepped;               /**< the match has changed in this frame */
+    uint8_t selected;           /**< selected entry of a menu */
+    uint8_t reveal;             /**< visible half width of a new scene */
+    uint16_t typed;             /**< visible characters in the speech bubble */
+    char text[UI_TEXT_MAX];     /**< text in the speech bubble */
+    char address[48];           /**< network address */
+} ui_t;
+
+/** @brief A scene that fills the display */
+struct ui_scene {
+    void (*enter)(ui_t *ui);                        /**< scene becomes visible */
+    void (*frame)(ui_t *ui);                        /**< mark areas that change */
+    void (*draw)(ui_t *ui, lv_draw_ctx_t *ctx);     /**< draw a part of the scene */
+    void (*key)(ui_t *ui, snake_key_t key);         /**< react to a key */
+};
+
+extern const ui_scene_t ui_title;   /**< title with the choice to host or to join */
+extern const ui_scene_t ui_lobby;   /**< players come together */
+extern const ui_scene_t ui_match;   /**< the game itself and its result */
+
+/** @brief Names of the players */
+extern const char *const ui_names[SNAKE_PLAYERS_MAX];
+
+/** @brief One cell of the body of a snake */
+typedef struct {
+    const lv_color_t (*skin)[ART_CELL];     /**< pattern, NULL to draw the shadow */
+    snake_dir_t from;                       /**< side towards the tail */
+    snake_dir_t to;                         /**< side towards the head */
+    int start;                              /**< tip of the tail, relative to the cell */
+    int end;                                /**< end of the body, relative to the cell */
+} ui_tube_t;
+
+/**
+ * @brief   Show another scene
+ */
+void ui_show(ui_t *ui, const ui_scene_t *scene);
+
+/**
+ * @brief   Request to draw an area again
+ */
+void ui_dirty(const ui_t *ui, int x, int y, int w, int h);
+
+/**
+ * @brief   Request to draw a sprite and its area of the last frame again
+ *
+ * @param[in]     ui        user interface
+ * @param[in,out] last      area of the last frame, gets updated
+ * @param[in]     sprite    sprite, NULL if it is gone
+ * @param[in]     x         current position
+ * @param[in]     y         current position
+ */
+void ui_dirty_sprite(const ui_t *ui, lv_area_t *last, const art_sprite_t *sprite, int x, int y);
+
+/**
+ * @brief   Request to draw an area and the one of the last frame again
+ */
+void ui_dirty_move(const ui_t *ui, lv_area_t *last, const lv_area_t *area);
+
+/**
+ * @brief   Draw a sprite
+ */
+void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
+               unsigned variant, bool mirror);
+
+/**
+ * @brief   Draw one cell of the body of a snake
+ */
+void ui_tube(lv_draw_ctx_t *ctx, int x, int y, const ui_tube_t *tube);
+
+/**
+ * @brief   Draw a box with round corners
+ */
+void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
+            lv_color_t color, lv_opa_t opa);
+
+/**
+ * @brief   Draw at most @p count characters of a text
+ */
+void ui_text(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text,
+             unsigned count);
+
+/**
+ * @brief   Draw a single line, @p x is its center
+ */
+void ui_text_center(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text);
+
+/**
+ * @brief   Draw a network address in a small font, @p x is its center
+ */
+void ui_text_small(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text);
+
+/**
+ * @brief   Get the width of the first line of a text
+ */
+int ui_text_width(const char *text);
+
+#ifdef __cplusplus
+}
+#endif
+
+/** @} */

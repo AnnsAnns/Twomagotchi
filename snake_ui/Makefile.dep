@@ -1,0 +1,4 @@
+USEMODULE += snake
+
+USEPKG += lvgl
+USEMODULE += lvgl_contrib

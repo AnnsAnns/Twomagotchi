@@ -1,0 +1,201 @@
+/**
+ * @ingroup     snake_ui
+ * @{
+ *
+ * @file
+ * @brief       Drawing functions
+ *
+ * LVGL asks for small parts of the display. All functions only touch pixels
+ * inside of the clip area of the current part.
+ *
+ * @}
+ */
+
+#include <limits.h>
+#include <stdlib.h>
+
+#include "macros/utils.h"
+
+#include "ui.h"
+
+#define TUBE_HALF       (52)    /**< half width of a body in 1/8 pixel */
+#define SHADOW_OPA      (100)   /**< opacity of the shadow below a body */
+
+/** Half width of a body in 1/8 pixel at the tip of the tail */
+static const uint8_t _taper[] = { 14, 23, 28, 32, 35, 38, 41, 43, 45, 47, 49, 51 };
+
+static const lv_color_t _player_colors[SNAKE_PLAYERS_MAX] = {
+    ART_RGB(0xd9483a), ART_RGB(0x2f7fd0), ART_RGB(0xd98a10), ART_RGB(0x8a55c4),
+};
+
+/* row of the draw buffer, shifted so that it can be indexed by the column */
+static lv_color_t *_row(const lv_draw_ctx_t *ctx, int y)
+{
+    return (lv_color_t *)ctx->buf - ctx->buf_area->x1
+         + (y - ctx->buf_area->y1) * lv_area_get_width(ctx->buf_area);
+}
+
+static inline void _blend(lv_color_t *pixel, lv_color_t color, lv_opa_t opa)
+{
+    if (opa == LV_OPA_COVER) {
+        *pixel = color;
+    }
+    else if (opa != LV_OPA_TRANSP) {
+        *pixel = lv_color_mix(color, *pixel, opa);
+    }
+}
+
+static bool _clip(const lv_draw_ctx_t *ctx, lv_area_t *area, int x, int y, int w, int h)
+{
+    lv_area_set(area, x, y, x + w - 1, y + h - 1);
+    return _lv_area_intersect(area, area, ctx->clip_area);
+}
+
+void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
+               unsigned variant, bool mirror)
+{
+    const art_palette_t *palette = &sprite->palettes[variant];
+    lv_area_t area;
+
+    x -= mirror ? sprite->width - 1 - sprite->x : sprite->x;
+    y -= sprite->y;
+    if (!_clip(ctx, &area, x, y, sprite->width, sprite->height)) {
+        return;
+    }
+    for (int row = area.y1; row <= area.y2; row++) {
+        const uint8_t *map = &sprite->map[(row - y) * ((sprite->width + 1) / 2)];
+        lv_color_t *pixels = _row(ctx, row);
+
+        for (int col = area.x1; col <= area.x2; col++) {
+            unsigned i = mirror ? x + sprite->width - 1 - col : col - x;
+            unsigned index = (i & 1) ? map[i / 2] & 0xf : map[i / 2] >> 4;
+            _blend(&pixels[col], palette->color[index], palette->opa[index]);
+        }
+    }
+}
+
+void ui_tube(lv_draw_ctx_t *ctx, int x, int y, const ui_tube_t *tube)
+{
+    const lv_color_t shadow = ART_RGB(0x2c6a2f);
+    bool vertical = !(tube->from & 1);
+    bool bend = (tube->from ^ tube->to) & 1;
+    /* The curve in art_bend goes from the top to the left, others are mirrored.
+     * Straight parts begin at the top or at the left. */
+    bool flip_x = (tube->from == SNAKE_RIGHT) || (bend && (tube->to == SNAKE_RIGHT));
+    bool flip_y = (tube->from == SNAKE_DOWN) || (bend && (tube->to == SNAKE_DOWN));
+    lv_area_t area;
+
+    if (!_clip(ctx, &area, x, y, ART_CELL, ART_CELL)) {
+        return;
+    }
+    for (int row = area.y1; row <= area.y2; row++) {
+        lv_color_t *pixels = _row(ctx, row);
+        int cy = flip_y ? y + ART_CELL - 1 - row : row - y;
+
+        for (int col = area.x1; col <= area.x2; col++) {
+            int cx = flip_x ? x + ART_CELL - 1 - col : col - x;
+            int along = vertical ? cy : cx;
+            int across = (vertical ? cx : cy) * 8 + 4;
+
+            if (bend) {
+                across = art_bend[cy][cx][0];
+                along = art_bend[cy][cx][1];
+                along = vertical ? along : ART_CELL - 1 - along;
+            }
+            int tip = along - tube->start;
+            if ((tip < 0) || (along >= tube->end)) {
+                continue;
+            }
+            int half = (tip < (int)ARRAY_SIZE(_taper)) ? _taper[tip] : TUBE_HALF;
+            int offset = across - ART_CELL * 8 / 2;
+            int edge = half - abs(offset);
+            if (edge <= 0) {
+                continue;
+            }
+            lv_opa_t opa = MIN(edge * 32, LV_OPA_COVER);
+            if (tube->skin) {
+                /* keep the outline, the thin part lacks the middle of the pattern */
+                offset += (offset < 0) ? half - TUBE_HALF : TUBE_HALF - half;
+                _blend(&pixels[col], tube->skin[along][(offset + ART_CELL * 4) / 8], opa);
+            }
+            else {
+                _blend(&pixels[col], shadow, opa * SHADOW_OPA / LV_OPA_COVER);
+            }
+        }
+    }
+}
+
+void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
+            lv_color_t color, lv_opa_t opa)
+{
+    lv_draw_rect_dsc_t dsc;
+    lv_area_t area;
+
+    lv_draw_rect_dsc_init(&dsc);
+    dsc.radius = radius;
+    dsc.bg_color = color;
+    dsc.bg_opa = opa;
+    lv_area_set(&area, x, y, x + w - 1, y + h - 1);
+    lv_draw_rect(ctx, &dsc, &area);
+}
+
+static int _text_width(const lv_font_t *font, const char *text)
+{
+    int width = 0;
+
+    for (; *text && (*text != '\n'); text++) {
+        if ((unsigned char)*text >= ' ') {
+            width += lv_font_get_glyph_width(font, *text, 0);
+        }
+    }
+    return width;
+}
+
+static void _text(lv_draw_ctx_t *ctx, const lv_font_t *font, int x, int y, lv_color_t color,
+                  const char *text, unsigned count)
+{
+    lv_draw_label_dsc_t dsc;
+    lv_point_t pos = { .x = x, .y = y };
+
+    lv_draw_label_dsc_init(&dsc);
+    dsc.font = font;
+    dsc.color = color;
+    for (; *text && count; text++, count--) {
+        if (*text == '\n') {
+            pos.x = x;
+            pos.y += UI_LINE;
+        }
+        else if (*text == UI_PLAIN_CHAR) {
+            dsc.color = color;
+        }
+        else if ((unsigned char)*text <= SNAKE_PLAYERS_MAX) {
+            dsc.color = _player_colors[*text - 1];
+        }
+        else {
+            lv_draw_letter(ctx, &dsc, &pos, *text);
+            pos.x += lv_font_get_glyph_width(font, *text, 0);
+        }
+    }
+}
+
+int ui_text_width(const char *text)
+{
+    return _text_width(&art_font, text);
+}
+
+void ui_text(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text,
+             unsigned count)
+{
+    _text(ctx, &art_font, x, y, color, text, count);
+}
+
+void ui_text_center(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text)
+{
+    _text(ctx, &art_font, x - _text_width(&art_font, text) / 2, y, color, text, UINT_MAX);
+}
+
+void ui_text_small(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text)
+{
+    _text(ctx, &art_font_small, x - _text_width(&art_font_small, text) / 2, y, color, text,
+          UINT_MAX);
+}
