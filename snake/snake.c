@@ -217,9 +217,8 @@ static void _move_snakes(snake_match_t *match)
         target[i] = snake_neighbor(snake->head, snake->dir);
         if (_fruit_at(match, target[i]) && (snake->len < SNAKE_LEN_MAX)) {
             snake->flags |= SNAKE_FLAG_GREW;
-            snake->len++;
         }
-        _mark_snake(snake, snake->len - 1, blocked);
+        _mark_snake(snake, snake->len - !(snake->flags & SNAKE_FLAG_GREW), blocked);
     }
 
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
@@ -233,10 +232,10 @@ static void _move_snakes(snake_match_t *match)
             crash |= (j != i) && (target[j] == target[i]);
         }
         if (crash) {
-            snake->len -= !!(snake->flags & SNAKE_FLAG_GREW);
             snake->flags = SNAKE_FLAG_JOINED | SNAKE_FLAG_LAST;
         }
         else {
+            snake->len += !!(snake->flags & SNAKE_FLAG_GREW);
             _advance(snake, target[i]);
         }
     }
