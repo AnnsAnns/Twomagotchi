@@ -8,6 +8,7 @@ are those of the shell in main.c, with two exceptions: "shot <name>" saves
 <name>.png, and "strip <name> <n> <ms>" saves n pictures with an animation.
 """
 
+import glob
 import os
 import select
 import signal
@@ -16,7 +17,7 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 SCRIPTS = {
     "title": """
@@ -76,6 +77,10 @@ SCRIPTS = {
     """,
 }
 
+# answers of the simulator that are worth to be shown, and those that mean an error
+GOOD = ("stats:", "changed:", "check: 0 ")
+BAD = ("check:", "shell:", "usage:", "cannot")
+
 
 class Simulator:
     """Runs in its own directory, where it saves its pictures"""
@@ -117,13 +122,17 @@ class Simulator:
 
 
 def save(pictures, path, zoom, columns=2):
-    """Save pictures side by side"""
+    """Save pictures side by side, return what is different from the last run"""
     w, h = pictures[0].size
     rows = (len(pictures) + columns - 1) // columns
     sheet = Image.new("RGB", (w * min(columns, len(pictures)), h * rows))
     for i, picture in enumerate(pictures):
         sheet.paste(picture, (w * (i % columns), h * (i // columns)))
-    sheet.resize((sheet.width * zoom, sheet.height * zoom), Image.NEAREST).save(path)
+    sheet = sheet.resize((sheet.width * zoom, sheet.height * zoom), Image.NEAREST)
+    before = Image.open(path).convert("RGB") if os.path.exists(path) else sheet
+    sheet.save(path)
+    same = before.size == sheet.size and not ImageChops.difference(before, sheet).getbbox()
+    return [] if same else ["changed: " + path]
 
 
 def play(elf, out, name, script):
@@ -136,13 +145,13 @@ def play(elf, out, name, script):
                 continue
             path = os.path.join(out, words[1] + ".png") if len(words) > 1 else ""
             if words[0] == "shot":
-                save([simulator.picture()], path, 3)
+                report += save([simulator.picture()], path, 3)
             elif words[0] == "strip":
                 pictures = []
                 for _ in range(int(words[2])):
                     simulator.command("run " + words[3])
                     pictures.append(simulator.picture())
-                save(pictures, path, 2)
+                report += save(pictures, path, 2)
             else:
                 report += simulator.command(" ".join(words)).splitlines()
         if simulator.picture("partial.ppm"):
@@ -150,18 +159,22 @@ def play(elf, out, name, script):
                  os.path.join(out, name + "_wrong.png"), 3)
     finally:
         simulator.close()
-    return ["%s: %s" % (name, line) for line in report
-            if line.startswith(("stats:", "check:", "shell:"))]
+    return ["%s: %s" % (name, line) for line in report if line.startswith(GOOD + BAD)]
 
 
 def main():
     elf, out, *names = sys.argv[1:]
+    failed = False
     os.makedirs(out, exist_ok=True)
+    for path in glob.glob(os.path.join(out, "*_wrong.png")):
+        os.remove(path)
     with ThreadPoolExecutor() as pool:
         jobs = [pool.submit(play, elf, out, name, SCRIPTS[name]) for name in names or SCRIPTS]
         for job in jobs:
             for line in job.result():
                 print(line)
+                failed |= not line.split(": ", 1)[1].startswith(GOOD)
+    sys.exit(failed)
 
 
 if __name__ == "__main__":
