@@ -14,6 +14,7 @@
 #include "bitfield.h"
 #include "container.h"
 #include "fmt.h"
+#include "macros/utils.h"
 
 #include "ui.h"
 
@@ -102,33 +103,45 @@ static bool _marker_position(const ui_t *ui, int *x, int *y)
 static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
 {
     const snake_match_t *match = &ui->session.match;
-    const lv_area_t *clip = ctx->clip_area;
+    /* first and last visible cells */
+    int x1 = MAX(ctx->clip_area->x1 - UI_FIELD_X, 0) / ART_CELL;
+    int y1 = MAX(ctx->clip_area->y1 - UI_FIELD_Y, 0) / ART_CELL;
+    int x2 = MIN((ctx->clip_area->x2 - UI_FIELD_X) / ART_CELL, (int)SNAKE_GRID_W - 1);
+    int y2 = MIN((ctx->clip_area->y2 - UI_FIELD_Y) / ART_CELL, (int)SNAKE_GRID_H - 1);
 
-    for (unsigned cell = 0; cell < SNAKE_CELLS; cell++) {
-        int x = ui_cell_x(cell);
-        int y = ui_cell_y(cell);
+    for (int row = y1; row <= y2; row++) {
+        for (int col = x1; col <= x2; col++) {
+            unsigned cell = row * SNAKE_GRID_W + col;
+            int x = ui_cell_x(cell);
+            int y = ui_cell_y(cell);
 
-        if ((x > clip->x2) || (y > clip->y2) || (x + ART_CELL <= clip->x1)
-            || (y + ART_CELL <= clip->y1)) {
-            continue;
-        }
-        ui_sprite(ctx, &art_grass[match->seed % 3], x, y, cell & 1, false);
-        if (bf_isset(_last.trampled, cell)) {
-            continue;
-        }
-        /* every meadow has its own plants */
-        unsigned hash = ((cell * 73 + match->seed * 31) * 2654435761U) >> 24;
-        if (hash < 9) {
-            ui_sprite(ctx, &art_flower[hash % 4], x + 8, y + 8, 0, false);
-        }
-        else if (hash < 26) {
-            ui_sprite(ctx, art_clover, x + 8, y + 8, 0, false);
+            ui_sprite(ctx, &art_grass[match->seed % 3], x, y, cell & 1, false);
+            if (bf_isset(_last.trampled, cell)) {
+                continue;
+            }
+            /* every meadow has its own plants */
+            unsigned hash = ((cell * 73 + match->seed * 31) * 2654435761U) >> 24;
+            if (hash < 9) {
+                ui_sprite(ctx, &art_flower[hash % 4], x + 8, y + 8, 0, false);
+            }
+            else if (hash < 26) {
+                ui_sprite(ctx, art_clover, x + 8, y + 8, 0, false);
+            }
         }
     }
 }
 
 static void _draw_hedge(lv_draw_ctx_t *ctx)
 {
+    /* the bushes hide no more than the border of the outer cells */
+    static const lv_area_t inside = {
+        .x1 = UI_FIELD_X + ART_CELL, .x2 = UI_WIDTH - UI_FIELD_X - ART_CELL - 1,
+        .y1 = UI_FIELD_Y + ART_CELL, .y2 = UI_HEIGHT - UI_FIELD_X - ART_CELL - 1,
+    };
+
+    if (_lv_area_is_in(ctx->clip_area, &inside, 0)) {
+        return;
+    }
     ui_box(ctx, UI_FIELD_X, UI_FIELD_Y, UI_WIDTH - 2 * UI_FIELD_X, 5, 0, UI_SHADE, LV_OPA_40);
     ui_box(ctx, 0, 0, UI_WIDTH, UI_FIELD_Y, 0, UI_RGB(0x8fd2f7), LV_OPA_COVER);
     for (int x = 14; x < UI_WIDTH; x += 58) {
@@ -155,6 +168,9 @@ static void _draw_hedge(lv_draw_ctx_t *ctx)
 
 static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
 {
+    if (!ui_rows_visible(ctx, BADGE_Y, BADGE_H + 2)) {
+        return;
+    }
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         const snake_t *snake = &ui->session.match.players[i];
         bool alive = _alive(&ui->session.match, i);

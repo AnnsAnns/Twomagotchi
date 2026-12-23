@@ -118,7 +118,9 @@ static void _draw_tag(lv_draw_ctx_t *ctx, int x, const char *text, lv_color_t ba
 
 void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, const char *hint)
 {
-
+    if (!ui_rows_visible(ctx, TAG_Y, UI_HEIGHT - TAG_Y)) {
+        return;
+    }
     ui_box(ctx, BUBBLE_X, BUBBLE_Y + 3, BUBBLE_W, BUBBLE_H, 28, UI_SHADE, LV_OPA_40);
     ui_box(ctx, BUBBLE_X, BUBBLE_Y, BUBBLE_W, BUBBLE_H, 28, UI_CREAM, LV_OPA_COVER);
     _draw_tag(ctx, BUBBLE_X + 16, ui_names[player], ui_colors[player], UI_WHITE);

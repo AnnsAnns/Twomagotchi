@@ -153,6 +153,9 @@ void snake_ui_init(void)
     lv_obj_add_event_cb(screen, _on_draw, LV_EVENT_DRAW_MAIN | LV_EVENT_PREPROCESS, &_ui);
     lv_obj_add_event_cb(screen, _on_cover_check,
                         LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS, NULL);
+    /* nothing is on the other layers: do not walk through them for each area */
+    lv_obj_add_flag(lv_layer_top(), LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(lv_layer_sys(), LV_OBJ_FLAG_HIDDEN);
     _ui.now = lv_tick_get();
     ui_show(&_ui, &ui_title);
     /* the first scene does not need a curtain */

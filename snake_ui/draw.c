@@ -131,6 +131,9 @@ void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
     lv_draw_rect_dsc_t dsc;
     lv_area_t area;
 
+    if (!_clip(ctx, &area, x, y, w, h)) {
+        return;
+    }
     lv_draw_rect_dsc_init(&dsc);
     dsc.radius = radius;
     dsc.bg_color = color;
@@ -154,6 +157,9 @@ void ui_banner(lv_draw_ctx_t *ctx, const char *text, lv_color_t color)
     int w = ui_text_width(text) + 32;
     int x = (UI_WIDTH - w) / 2;
 
+    if (!ui_rows_visible(ctx, UI_BANNER_Y, UI_BANNER_H)) {
+        return;
+    }
     ui_box(ctx, x, UI_BANNER_Y + 3, w, 24, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_30);
     ui_box(ctx, x, UI_BANNER_Y, w, 24, LV_RADIUS_CIRCLE, color, LV_OPA_COVER);
     ui_box(ctx, x + 2, UI_BANNER_Y + 2, w - 4, 20, LV_RADIUS_CIRCLE, UI_CREAM, LV_OPA_COVER);
@@ -194,7 +200,7 @@ static void _text(lv_draw_ctx_t *ctx, const lv_font_t *font, int x, int y, lv_co
         else if (c <= SNAKE_PLAYERS_MAX) {
             dsc.color = ui_colors[c - 1];
         }
-        else if (c >= ' ') {
+        else if ((c >= ' ') && ui_rows_visible(ctx, pos.y, font->line_height)) {
             lv_draw_letter(ctx, &dsc, &pos, c);
             pos.x += lv_font_get_glyph_width(font, c, 0);
         }

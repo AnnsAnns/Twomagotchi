@@ -142,6 +142,16 @@ void ui_dirty_sprite(const ui_t *ui, lv_area_t *last, const art_sprite_t *sprite
 void ui_dirty_move(const ui_t *ui, lv_area_t *last, const lv_area_t *area);
 
 /**
+ * @brief   Check if some rows of the display are drawn at the moment
+ *
+ * Most areas are small. This check saves the time to prepare what is far away.
+ */
+static inline bool ui_rows_visible(const lv_draw_ctx_t *ctx, int y, int h)
+{
+    return (y <= ctx->clip_area->y2) && (y + h > ctx->clip_area->y1);
+}
+
+/**
  * @brief   Draw a sprite
  */
 void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
