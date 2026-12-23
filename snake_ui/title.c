@@ -51,6 +51,7 @@ static void _cursor_position(const ui_t *ui, int *x, int *y)
 static void _enter(ui_t *ui)
 {
     _selected = 0;
+    ui->played = false;
     memset(_logo, 0, sizeof(_logo));
     ui_say(ui, "Hello there! Shall we open our meadow, or visit a friend?");
 }
@@ -79,7 +80,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 
     ui_meadow_draw(ui, ctx);
     ui_sprite(ctx, art_house, 62, 136, 0, false);
-    ui_text_small(ctx, UI_WIDTH / 2, 3, UI_RGB(0x2a6a9c), ui->address);
+    ui_address(ui, ctx, 3);
     for (unsigned i = 0; i < ART_LOGO_LEN; i++) {
         ui_sprite(ctx, &art_logo[i], LOGO_X(i), _logo_y(ui, i), 0, false);
     }

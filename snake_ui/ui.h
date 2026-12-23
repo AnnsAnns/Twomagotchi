@@ -28,6 +28,7 @@ extern "C" {
 #define UI_LINE         (17)        /**< distance between two lines of text */
 #define UI_TAG_H        (22)        /**< height of a tag with its tip */
 #define UI_BANNER_Y     (7)         /**< upper border of a banner in the sky */
+#define UI_BANNER_H     (27)        /**< height of a banner with its shadow */
 #define UI_TEXT_MAX     (128U)      /**< size of the text in the speech bubble */
 
 /** @brief Characters that switch the color of a text */
@@ -44,7 +45,6 @@ extern "C" {
 #define UI_CREAM        UI_RGB(0xfff6dc)
 #define UI_SHADE        UI_RGB(0x3f7a3a)
 #define UI_WHITE        UI_RGB(0xffffff)
-#define UI_ORANGE       UI_RGB(0xf7a13a)
 #define UI_YELLOW       UI_RGB(0xffd873)    /**< the own player, or a selected entry */
 /** @} */
 
@@ -56,6 +56,7 @@ typedef struct {
     uint32_t now;               /**< time of this frame in milliseconds */
     uint32_t since;             /**< time when the scene became visible */
     snake_session_t session;    /**< current match */
+    bool played;                /**< there has been a match in this session */
     uint8_t reveal;             /**< visible half width of a new scene */
     uint16_t typed;             /**< visible characters in the speech bubble */
     char text[UI_TEXT_MAX];     /**< text in the speech bubble */
@@ -185,9 +186,9 @@ void ui_text(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *tex
 void ui_text_center(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text);
 
 /**
- * @brief   Draw a network address in a small font, @p x is its center
+ * @brief   Draw the network address of this device in the sky
  */
-void ui_text_small(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text);
+void ui_address(const ui_t *ui, lv_draw_ctx_t *ctx, int y);
 
 /**
  * @brief   Get the width of the first line of a text

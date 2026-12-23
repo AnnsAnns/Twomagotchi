@@ -193,7 +193,7 @@ void snake_ui_set_address(const char *text)
 {
     if (strncmp(_ui.address, text, sizeof(_ui.address) - 1) != 0) {
         strscpy(_ui.address, text, sizeof(_ui.address));
-        ui_dirty(&_ui, 0, 0, UI_WIDTH, 16);
+        ui_dirty(&_ui, 0, 0, UI_WIDTH, UI_BANNER_Y + UI_BANNER_H + 16);
     }
 }
 

@@ -215,8 +215,10 @@ void ui_text_center(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const ch
     _text(ctx, &art_font, x - _text_width(&art_font, text) / 2, y, color, text, UINT_MAX);
 }
 
-void ui_text_small(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text)
+void ui_address(const ui_t *ui, lv_draw_ctx_t *ctx, int y)
 {
-    _text(ctx, &art_font_small, x - _text_width(&art_font_small, text) / 2, y, color, text,
+    int width = _text_width(&art_font_small, ui->address);
+
+    _text(ctx, &art_font_small, (UI_WIDTH - width) / 2, y, UI_RGB(0x2a6a9c), ui->address,
           UINT_MAX);
 }

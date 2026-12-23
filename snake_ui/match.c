@@ -131,7 +131,7 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
         score[fmt_u16_dec(score, snake->score)] = '\0';
         ui_box(ctx, x, BADGE_Y + 2, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_40);
         ui_box(ctx, x, BADGE_Y, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE,
-               !alive ? UI_RGB(0xd5dccb) : (i == ui->session.me) ? UI_RGB(0xffd873) : UI_CREAM,
+               !alive ? UI_RGB(0xd5dccb) : (i == ui->session.me) ? UI_YELLOW : UI_CREAM,
                LV_OPA_COVER);
         ui_sprite(ctx, &art_head[alive ? ART_MOOD_AWAKE : ART_MOOD_DIZZY], x + 14, BADGE_Y + 12,
                   i, false);
@@ -167,8 +167,8 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     _draw_badges(ui, ctx);
     if (match->phase == SNAKE_COUNTDOWN) {
         _marker_position(ui, &x, &y);
-        ui_box(ctx, x - 19, y, 38, 18, LV_RADIUS_CIRCLE, UI_ORANGE, LV_OPA_COVER);
-        ui_text_center(ctx, x, y + 2, UI_WHITE, "You");
+        ui_box(ctx, x - 19, y, 38, 18, LV_RADIUS_CIRCLE, UI_YELLOW, LV_OPA_COVER);
+        ui_text_center(ctx, x, y + 2, UI_INK, "You");
     }
     if (_last.number != UINT8_MAX) {
         const art_sprite_t *number = &art_count[_last.number];
@@ -264,7 +264,7 @@ static void _frame_vibration(ui_t *ui)
 
 static void _enter(ui_t *ui)
 {
-    (void)ui;
+    ui->played = true;
     memset(&_last, 0, sizeof(_last));
     _last.number = UINT8_MAX;
     ui_snake_reset();

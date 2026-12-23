@@ -8,27 +8,67 @@
  * @}
  */
 
+#include <stdio.h>
+#include <string.h>
+
 #include "ui.h"
 
 #define PLACE_X(player)     (46 + (int)(player) * 76)
-#define PLACE_Y             (116)
+#define PLACE_Y             (128)
+#define NAME_Y              (PLACE_Y - 66)
+#define NAME_W              (60)
+#define DUST_MS             (180U)      /**< time that dust hides who comes or leaves */
 
-static unsigned _visible;    /* players that the display shows */
+/** Stumps with the players that the display shows */
+static struct {
+    uint32_t since;     /**< time when the player came or left */
+    bool joined;
+    bool visible;       /**< follows when the dust settles */
+} _places[SNAKE_PLAYERS_MAX];
 
-static unsigned _joined(const ui_t *ui)
+static bool _joined(const ui_t *ui, unsigned player)
 {
-    return snake_count(&ui->session.match, SNAKE_FLAG_JOINED);
+    return ui->session.match.players[player].flags & SNAKE_FLAG_JOINED;
 }
 
 static void _enter(ui_t *ui)
 {
-    _visible = _joined(ui);
-    if (ui->session.host) {
-        ui_say(ui, "Our meadow is open! Let's see who comes by...");
+    unsigned me = ui->session.me;
+
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        _places[i].joined = _joined(ui, i);
+        _places[i].visible = _places[i].joined;
+    }
+    if (ui->played) {
+        ui_say(ui, "That was fun!\nShall we play again?");
+    }
+    else if (ui->session.host) {
+        ui_say(ui, "Our meadow is open!\nLet's see who comes by...");
     }
     else {
-        ui_say(ui, "Welcome to %c%s%c's meadow! The match starts soon.",
-               UI_PLAYER_CHAR(0), ui_names[0], UI_PLAIN_CHAR);
+        ui_say(ui, "Welcome to our meadow, %c%s%c!\nThe match starts soon.",
+               UI_PLAYER_CHAR(me), ui_names[me], UI_PLAIN_CHAR);
+    }
+}
+
+static void _frame_place(ui_t *ui, unsigned player)
+{
+    int x = PLACE_X(player);
+
+    if (_joined(ui, player) != _places[player].joined) {
+        _places[player].joined = !_places[player].joined;
+        _places[player].since = ui->now;
+        ui_effect(ui, art_puff, x - 15, PLACE_Y - 2);
+        ui_effect(ui, art_puff, x + 15, PLACE_Y - 2);
+        ui_effect(ui, art_puff, x, PLACE_Y - 20);
+        ui_dirty(ui, 0, UI_BANNER_Y, UI_WIDTH, UI_BANNER_H);
+        ui_say(ui, "%c%s%c %s", UI_PLAYER_CHAR(player), ui_names[player], UI_PLAIN_CHAR,
+               _places[player].joined ? "is here!" : "has left us.");
+    }
+    if ((_places[player].visible != _places[player].joined)
+        && (ui->now - _places[player].since >= DUST_MS)) {
+        _places[player].visible = _places[player].joined;
+        ui_dirty(ui, x - NAME_W / 2, NAME_Y, NAME_W, PLACE_Y + 12 - NAME_Y);
     }
 }
 
@@ -38,34 +78,38 @@ static void _frame(ui_t *ui)
         ui_show(ui, &ui_match);
         return;
     }
-    if (_joined(ui) > _visible) {
-        unsigned player = _visible++;
-
-        ui_dirty(ui, PLACE_X(player) - 32, PLACE_Y - 44, 64, 80);
-        ui_effect(ui, art_puff, PLACE_X(player), PLACE_Y - 14);
-        ui_say(ui, "%c%s%c is here!", UI_PLAYER_CHAR(player), ui_names[player], UI_PLAIN_CHAR);
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        _frame_place(ui, i);
     }
     ui_bubble_frame(ui);
     ui_meadow_frame(ui);
-    for (unsigned i = 0; i < _visible; i++) {
-        ui_coil_frame(ui, i, PLACE_X(i), PLACE_Y + 4);
-    }
     ui_effects_frame(ui);
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        if (_places[i].visible) {
+            ui_coil_frame(ui, i, PLACE_X(i), PLACE_Y + 4);
+        }
+    }
 }
 
 static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 {
+    char title[32];
+
     ui_meadow_draw(ui, ctx);
     ui_sprite(ctx, art_house, UI_WIDTH / 2, 104, 0, false);
+    snprintf(title, sizeof(title), "%s's meadow   %u/%u", ui_names[0],
+             snake_count(&ui->session.match, SNAKE_FLAG_JOINED), SNAKE_PLAYERS_MAX);
+    ui_banner(ctx, title, ui_colors[0]);
+    if (ui->session.host) {
+        ui_address(ui, ctx, UI_BANNER_Y + UI_BANNER_H + 4);
+    }
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        bool me = (i == ui->session.me);
-
         ui_sprite(ctx, art_stump, PLACE_X(i), PLACE_Y, 0, false);
-        if (ui->session.match.players[i].flags & SNAKE_FLAG_JOINED) {
+        if (_places[i].visible) {
             ui_coil_draw(ui, ctx, i, PLACE_X(i), PLACE_Y + 4, i == 0, false);
-            ui_box(ctx, PLACE_X(i) - 29, PLACE_Y + 17, 58, 18, LV_RADIUS_CIRCLE,
-                   me ? UI_ORANGE : UI_CREAM, LV_OPA_COVER);
-            ui_text_center(ctx, PLACE_X(i), PLACE_Y + 19, me ? UI_WHITE : UI_INK, ui_names[i]);
+            ui_tag(ctx, PLACE_X(i), NAME_Y, NAME_W,
+                   (i == ui->session.me) ? UI_YELLOW : UI_CREAM);
+            ui_text_center(ctx, PLACE_X(i), NAME_Y + 2, ui_colors[i], ui_names[i]);
         }
     }
     ui_effects_draw(ui, ctx);
