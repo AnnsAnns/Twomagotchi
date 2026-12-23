@@ -70,8 +70,7 @@ static void _draw_ground(lv_draw_ctx_t *ctx, int y)
             continue;
         }
         unsigned tile = (x / ART_CELL + y / ART_CELL) & 1;
-        unsigned index = (x & 1) ? map[x % ART_CELL / 2] & 0xf : map[x % ART_CELL / 2] >> 4;
-        lv_color_t color = palettes[tile].color[index];
+        lv_color_t color = palettes[tile].color[art_index(map, x % ART_CELL)];
 
         if (depth < (HAZE << 8)) {
             color = lv_color_mix(color, _haze, depth / HAZE);

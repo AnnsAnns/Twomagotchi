@@ -54,6 +54,19 @@ typedef struct {
     uint8_t y;                      /**< pixel that is placed on the given position */
 } art_sprite_t;
 
+/**
+ * @brief   Get the color of a pixel
+ *
+ * @param[in] row   row of @ref art_sprite_t::map
+ * @param[in] x     column of the pixel
+ *
+ * @return  index in the palette
+ */
+static inline unsigned art_index(const uint8_t *row, unsigned x)
+{
+    return (x & 1) ? row[x / 2] & 0xf : row[x / 2] >> 4;
+}
+
 extern const art_sprite_t art_grass[];      /**< three patterns, two brightnesses */
 extern const art_sprite_t art_flower[];     /**< four kinds */
 extern const art_sprite_t art_clover[];

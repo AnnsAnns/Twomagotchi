@@ -35,17 +35,14 @@ extern "C" {
 #define UI_PLAYER_CHAR(player)  ((char)((player) + 1))
 #define UI_PLAIN_CHAR           '\x05'
 
-/** @brief Color from 0xRRGGBB, to be used in expressions */
-#define UI_RGB(c)       ((lv_color_t)ART_RGB(c))
-
 /** @name Colors of the user interface
  * @{
  */
-#define UI_INK          UI_RGB(0x6b4a2b)
-#define UI_CREAM        UI_RGB(0xfff6dc)
-#define UI_SHADE        UI_RGB(0x3f7a3a)
-#define UI_WHITE        UI_RGB(0xffffff)
-#define UI_YELLOW       UI_RGB(0xffd873)    /**< the own player, or a selected entry */
+#define UI_INK          lv_color_hex(0x6b4a2b)
+#define UI_CREAM        lv_color_hex(0xfff6dc)
+#define UI_SHADE        lv_color_hex(0x3f7a3a)
+#define UI_WHITE        lv_color_hex(0xffffff)
+#define UI_YELLOW       lv_color_hex(0xffd873)    /**< the own player, or a selected entry */
 /** @} */
 
 typedef struct ui_scene ui_scene_t;

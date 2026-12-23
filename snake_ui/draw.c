@@ -75,7 +75,7 @@ void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
         unsigned i = first;
 
         for (int col = area.x1; col <= area.x2; col++, i += step) {
-            unsigned index = (i & 1) ? map[i / 2] & 0xf : map[i / 2] >> 4;
+            unsigned index = art_index(map, i);
             _blend(&pixels[col], palette->color[index], palette->opa[index]);
         }
     }
@@ -233,6 +233,6 @@ void ui_address(const ui_t *ui, lv_draw_ctx_t *ctx, int y)
 {
     int width = _text_width(&art_font_small, ui->address);
 
-    _text(ctx, &art_font_small, (UI_WIDTH - width) / 2, y, UI_RGB(0x2a6a9c), ui->address,
+    _text(ctx, &art_font_small, (UI_WIDTH - width) / 2, y, lv_color_hex(0x2a6a9c), ui->address,
           UINT_MAX);
 }

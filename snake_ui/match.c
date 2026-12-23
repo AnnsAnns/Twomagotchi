@@ -114,11 +114,11 @@ static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
 /* sky, trees, and the dark ground below the hedge, the field covers most of it */
 static void _draw_outside(lv_draw_ctx_t *ctx)
 {
-    ui_box(ctx, 0, 0, UI_WIDTH, UI_FIELD_Y, 0, UI_RGB(0x8fd2f7), LV_OPA_COVER);
+    ui_box(ctx, 0, 0, UI_WIDTH, UI_FIELD_Y, 0, lv_color_hex(0x8fd2f7), LV_OPA_COVER);
     for (int x = 14; x < UI_WIDTH; x += 58) {
         ui_sprite(ctx, art_grove, x, UI_FIELD_Y - 14, 0, x & 2);
     }
-    ui_box(ctx, 0, UI_FIELD_Y - 12, UI_WIDTH, UI_HEIGHT, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
+    ui_box(ctx, 0, UI_FIELD_Y - 12, UI_WIDTH, UI_HEIGHT, 0, lv_color_hex(0x2b7a42), LV_OPA_COVER);
 }
 
 static void _draw_hedge(lv_draw_ctx_t *ctx)
@@ -154,7 +154,7 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
         score[fmt_u16_dec(score, snake->score)] = '\0';
         ui_box(ctx, x, BADGE_Y + 2, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_40);
         ui_box(ctx, x, BADGE_Y, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE,
-               (i == ui->session.me) ? UI_YELLOW : alive ? UI_CREAM : UI_RGB(0xd5dccb),
+               (i == ui->session.me) ? UI_YELLOW : alive ? UI_CREAM : lv_color_hex(0xd5dccb),
                LV_OPA_COVER);
         ui_sprite(ctx, &art_head[alive ? ART_MOOD_AWAKE : ART_MOOD_DIZZY], x + 14, BADGE_Y + 12,
                   i, false);
