@@ -48,6 +48,7 @@ extern "C" {
 #define SNAKE_FLAG_JOINED       (1U << 0)   /**< the player takes part */
 #define SNAKE_FLAG_ALIVE        (1U << 1)   /**< the snake has not crashed */
 #define SNAKE_FLAG_GREW         (1U << 2)   /**< the tail stayed in place in the last step */
+#define SNAKE_FLAG_LAST         (1U << 3)   /**< the snake crashed when the others last moved */
 /** @} */
 
 /** @brief Directions in clockwise order */
@@ -170,7 +171,8 @@ static inline bool snake_moved(const snake_match_t *match, unsigned player)
 /**
  * @brief   Get the winner of a match that is over
  *
- * The last snake alive wins. If nobody is left, the highest score decides.
+ * The last snake alive wins. If the last snakes crash at the same time, the
+ * highest score of these snakes decides.
  *
  * @param[in] match     match that is over
  *

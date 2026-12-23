@@ -219,7 +219,7 @@ static void _move_snakes(snake_match_t *match)
         snake_t *snake = &match->players[i];
 
         target[i] = SNAKE_CELL_NONE;
-        snake->flags &= ~SNAKE_FLAG_GREW;
+        snake->flags &= ~(SNAKE_FLAG_GREW | SNAKE_FLAG_LAST);
         if (!(snake->flags & SNAKE_FLAG_ALIVE)) {
             continue;
         }
@@ -243,7 +243,7 @@ static void _move_snakes(snake_match_t *match)
         }
         if (crash) {
             snake->len -= !!(snake->flags & SNAKE_FLAG_GREW);
-            snake->flags = SNAKE_FLAG_JOINED;
+            snake->flags = SNAKE_FLAG_JOINED | SNAKE_FLAG_LAST;
         }
         else {
             _advance(snake, target[i]);
@@ -307,7 +307,7 @@ int snake_winner(const snake_match_t *match)
         if (snake->flags & SNAKE_FLAG_ALIVE) {
             return i;
         }
-        if (!(snake->flags & SNAKE_FLAG_JOINED)) {
+        if (!(snake->flags & SNAKE_FLAG_LAST)) {
             continue;
         }
         if (snake->score > best) {

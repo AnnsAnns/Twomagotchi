@@ -134,7 +134,7 @@ static void test_wall(void)
     _run(1);
     _steps(SNAKE_GRID_W);
     TEST_ASSERT_EQUAL_INT(SNAKE_OVER, _match.phase);
-    TEST_ASSERT_EQUAL_INT(SNAKE_FLAG_JOINED, _match.players[0].flags);
+    TEST_ASSERT(!(_match.players[0].flags & SNAKE_FLAG_ALIVE));
     TEST_ASSERT_EQUAL_INT(CELL(SNAKE_GRID_W - 1, 1), _match.players[0].head);
     TEST_ASSERT_EQUAL_INT(0, snake_winner(&_match));
 
@@ -212,6 +212,18 @@ static void test_head_on(void)
     _match.players[0].score = 3;
     TEST_ASSERT(snake_winner(&_match) < 0);
 
+    /* only the last snakes can win, not one that has crashed before */
+    _run(3);
+    _match.players[2].head = CELL(0, 0);
+    _match.players[2].score = 9;
+    _steps(1);
+    TEST_ASSERT_EQUAL_INT(SNAKE_RUNNING, _match.phase);
+    _match.players[0].head = CELL(8, 5);
+    _match.players[1].head = CELL(10, 5);
+    _match.players[1].score = 3;
+    _steps(1);
+    TEST_ASSERT_EQUAL_INT(1, snake_winner(&_match));
+
     /* no free cell in between: the snakes cannot swap places */
     _run(2);
     _match.players[0].head = CELL(8, 5);
@@ -232,7 +244,7 @@ static void test_survivor(void)
     _match.players[1].score = 9;
     _steps(1);
     TEST_ASSERT_EQUAL_INT(SNAKE_RUNNING, _match.phase);
-    TEST_ASSERT_EQUAL_INT(SNAKE_FLAG_JOINED, _match.players[0].flags);
+    TEST_ASSERT(!(_match.players[0].flags & SNAKE_FLAG_ALIVE));
 
     _match.players[1].head = CELL(6, SNAKE_GRID_H - 1);
     _steps(1);
