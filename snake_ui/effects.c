@@ -1,0 +1,125 @@
+/**
+ * @ingroup     snake_ui
+ * @{
+ *
+ * @file
+ * @brief       Short effects and resting snakes
+ *
+ * @}
+ */
+
+#include <string.h>
+
+#include "container.h"
+
+#include "ui.h"
+
+#define EFFECT_MS   (90U)       /**< time per picture */
+
+static struct {
+    const art_sprite_t *pictures;
+    uint32_t since;
+    int16_t x;
+    int16_t y;
+    uint8_t picture;
+} _effects[8];
+
+static void _dirty(const ui_t *ui, unsigned i)
+{
+    const art_sprite_t *sprite = _effects[i].pictures;
+
+    ui_dirty(ui, _effects[i].x - sprite->x, _effects[i].y - sprite->y, sprite->width,
+             sprite->height);
+}
+
+void ui_effect(const ui_t *ui, const art_sprite_t *pictures, int x, int y)
+{
+    unsigned oldest = 0;
+
+    for (unsigned i = 0; i < ARRAY_SIZE(_effects); i++) {
+        if (!_effects[i].pictures) {
+            oldest = i;
+            break;
+        }
+        if (_effects[i].since < _effects[oldest].since) {
+            oldest = i;
+        }
+    }
+    if (_effects[oldest].pictures) {
+        _dirty(ui, oldest);
+    }
+    _effects[oldest].pictures = pictures;
+    _effects[oldest].since = ui->now;
+    _effects[oldest].x = x;
+    _effects[oldest].y = y;
+    _effects[oldest].picture = 0;
+    _dirty(ui, oldest);
+}
+
+void ui_effects_reset(void)
+{
+    memset(_effects, 0, sizeof(_effects));
+}
+
+void ui_effects_frame(const ui_t *ui)
+{
+    for (unsigned i = 0; i < ARRAY_SIZE(_effects); i++) {
+        if (!_effects[i].pictures) {
+            continue;
+        }
+        unsigned picture = (ui->now - _effects[i].since) / EFFECT_MS;
+        if (picture != _effects[i].picture) {
+            _effects[i].picture = picture;
+            _dirty(ui, i);
+        }
+        if (picture >= ART_EFFECT_LEN) {
+            _effects[i].pictures = NULL;
+        }
+    }
+}
+
+void ui_effects_draw(const ui_t *ui, lv_draw_ctx_t *ctx)
+{
+    (void)ui;
+    for (unsigned i = 0; i < ARRAY_SIZE(_effects); i++) {
+        if (_effects[i].pictures) {
+            ui_sprite(ctx, &_effects[i].pictures[_effects[i].picture], _effects[i].x,
+                      _effects[i].y, 0, false);
+        }
+    }
+}
+
+/* breathing: the head slowly moves up and down by one pixel */
+static int _head_y(const ui_t *ui, unsigned player, int y)
+{
+    return y - 32 + ((ui->now / 600 + player) & 1);
+}
+
+static unsigned _mood(const ui_t *ui, unsigned player, bool talks)
+{
+    if (((ui->now / 130 + player * 7) % 25) == 0) {
+        return ART_MOOD_BLINK;
+    }
+    /* open and close the mouth as long as there are characters to come */
+    return (talks && ui->text[ui->typed] && ((ui->typed / 3) & 1)) ? ART_MOOD_EAT
+                                                                   : ART_MOOD_AWAKE;
+}
+
+void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y)
+{
+    static uint32_t before[SNAKE_PLAYERS_MAX];
+    /* everything that the look of the head depends on */
+    uint32_t state = _head_y(ui, player, 0) * 256 + _mood(ui, player, true);
+
+    if (state != before[player]) {
+        before[player] = state;
+        ui_dirty(ui, x - art_head->x, y - 32 - art_head->y, art_head->width,
+                 art_head->height + 1);
+    }
+}
+
+void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y, bool talks)
+{
+    ui_sprite(ctx, &art_coil[player], x, y, 0, false);
+    ui_sprite(ctx, &art_head[_mood(ui, player, talks)], x, _head_y(ui, player, y), player, false);
+}

@@ -158,6 +158,46 @@ void ui_meadow_frame(const ui_t *ui);
 void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
 
 /**
+ * @brief   Animate a resting snake
+ *
+ * @param[in] ui        user interface
+ * @param[in] player    number of the player
+ * @param[in] x         center of the snake
+ * @param[in] y         ground below the snake
+ */
+void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y);
+
+/**
+ * @brief   Draw a resting snake, it moves its mouth while @p talks is true
+ */
+void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y, bool talks);
+
+/**
+ * @brief   Play a short effect
+ *
+ * @param[in] ui        user interface
+ * @param[in] pictures  ART_EFFECT_LEN pictures
+ * @param[in] x         center
+ * @param[in] y         center
+ */
+void ui_effect(const ui_t *ui, const art_sprite_t *pictures, int x, int y);
+
+/**
+ * @brief   Stop all effects
+ */
+void ui_effects_reset(void);
+
+/**
+ * @brief   Animate all effects
+ */
+void ui_effects_frame(const ui_t *ui);
+
+/**
+ * @brief   Draw all effects
+ */
+void ui_effects_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
+
+/**
  * @brief   Begin to type a text into the speech bubble, use a printf format
  */
 void ui_say(ui_t *ui, const char *format, ...);
