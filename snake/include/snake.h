@@ -69,7 +69,7 @@ typedef enum {
 /** @brief A player and their snake */
 typedef struct {
     uint8_t flags;      /**< SNAKE_FLAG_* */
-    uint8_t score;      /**< fruits eaten */
+    uint8_t score;      /**< fruits eaten, stops at UINT8_MAX */
     uint8_t head;       /**< cell of the first segment */
     uint8_t len;        /**< number of segments */
     uint8_t dir;        /**< direction of the next step */

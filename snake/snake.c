@@ -255,7 +255,7 @@ static void _move_snakes(snake_match_t *match)
         snake_fruit_t *fruit = _fruit_at(match, target[i]);
 
         if (fruit && (snake->flags & SNAKE_FLAG_ALIVE)) {
-            snake->score++;
+            snake->score += (snake->score < UINT8_MAX);
             _place_fruit(match, fruit);
         }
     }

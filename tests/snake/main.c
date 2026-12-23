@@ -183,11 +183,17 @@ static void test_eat(void)
     _steps(1);
     TEST_ASSERT(!(snake->flags & SNAKE_FLAG_GREW));
 
-    snake->len = SNAKE_LEN_MAX;                 /* points, but no growth */
+    snake->len = SNAKE_LEN_MAX - 1;
+    for (unsigned i = 2; i < 4; i++) {          /* points, but no growth at the end */
+        _match.fruits[0].cell = snake->head + 1;
+        _steps(1);
+        TEST_ASSERT_EQUAL_INT(i, snake->score);
+        TEST_ASSERT_EQUAL_INT(SNAKE_LEN_MAX, snake->len);
+    }
+    snake->score = UINT8_MAX;
     _match.fruits[0].cell = snake->head + 1;
     _steps(1);
-    TEST_ASSERT_EQUAL_INT(2, snake->score);
-    TEST_ASSERT_EQUAL_INT(SNAKE_LEN_MAX, snake->len);
+    TEST_ASSERT_EQUAL_INT(UINT8_MAX, snake->score);
 }
 
 static void test_head_on(void)
