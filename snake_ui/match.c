@@ -111,28 +111,19 @@ static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
     }
 }
 
-static void _draw_hedge(lv_draw_ctx_t *ctx)
+/* sky, trees, and the dark ground below the hedge, the field covers most of it */
+static void _draw_outside(lv_draw_ctx_t *ctx)
 {
-    /* the bushes hide no more than the border of the outer cells */
-    static const lv_area_t inside = {
-        .x1 = UI_FIELD_X + ART_CELL, .x2 = UI_WIDTH - UI_FIELD_X - ART_CELL - 1,
-        .y1 = UI_FIELD_Y + ART_CELL, .y2 = UI_HEIGHT - UI_FIELD_X - ART_CELL - 1,
-    };
-
-    if (_lv_area_is_in(ctx->clip_area, &inside, 0)) {
-        return;
-    }
-    ui_box(ctx, UI_FIELD_X, UI_FIELD_Y, UI_WIDTH - 2 * UI_FIELD_X, 5, 0, UI_SHADE, LV_OPA_40);
     ui_box(ctx, 0, 0, UI_WIDTH, UI_FIELD_Y, 0, UI_RGB(0x8fd2f7), LV_OPA_COVER);
     for (int x = 14; x < UI_WIDTH; x += 58) {
         ui_sprite(ctx, art_grove, x, UI_FIELD_Y - 14, 0, x & 2);
     }
-    for (int side = 0; side < 2; side++) {
-        ui_box(ctx, side * (UI_WIDTH - UI_FIELD_X), UI_FIELD_Y, UI_FIELD_X,
-               UI_HEIGHT - UI_FIELD_Y, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
-        ui_box(ctx, 0, side ? UI_HEIGHT - UI_FIELD_X : UI_FIELD_Y - 12, UI_WIDTH,
-               side ? UI_FIELD_X : 12, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
-    }
+    ui_box(ctx, 0, UI_FIELD_Y - 12, UI_WIDTH, UI_HEIGHT, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
+}
+
+static void _draw_hedge(lv_draw_ctx_t *ctx)
+{
+    ui_box(ctx, UI_FIELD_X, UI_FIELD_Y, UI_WIDTH - 2 * UI_FIELD_X, 5, 0, UI_SHADE, LV_OPA_40);
     for (int i = 0; i <= UI_WIDTH / 20; i++) {
         ui_sprite(ctx, &art_bush[(i % 3) == 1], i * 20, UI_FIELD_Y - 8, 0, false);
     }
@@ -173,8 +164,20 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
 
 static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 {
+    /* the bushes hide no more than the border of the outer cells */
+    static const lv_area_t inside = {
+        .x1 = UI_FIELD_X + ART_CELL, .x2 = UI_WIDTH - UI_FIELD_X - ART_CELL - 1,
+        .y1 = UI_FIELD_Y + ART_CELL, .y2 = UI_HEIGHT - UI_FIELD_X - ART_CELL - 1,
+    };
+    bool border = !_lv_area_is_in(ctx->clip_area, &inside, 0);
+
+    if (border) {
+        _draw_outside(ctx);
+    }
     _draw_field(ui, ctx);
-    _draw_hedge(ctx);
+    if (border) {
+        _draw_hedge(ctx);
+    }
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         ui_snake_body(ui, ctx, i, true);
     }
