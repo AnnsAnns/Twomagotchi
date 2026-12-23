@@ -149,6 +149,8 @@ def export_sprite(entry):
     name, (x, y), shared, jobs = entry
     pictures, left, top = crop([[render(job) for job in variants] for variants in jobs])
     x, y = x - left, y - top
+    if min(x, y) < 0 or max(x, y, *pictures[0][0].shape[:2]) > 255:
+        raise ValueError("%s: size or position does not fit into art_sprite_t" % name)
     groups = [pictures] if shared else [[p] for p in pictures]
     code, items, preview = [], [], []
     for g, group in enumerate(groups):
@@ -194,6 +196,7 @@ def export_font(name, size=1.0, weight=2.0, gap=3.0, line=16, chars=None):
     bottom = int(round(top + BASELINE * size + weight / 2))     # lower end of the capital letters
     # LVGL also reads the entry behind the end of the range
     bits, glyphs, ids = [], ["    { 0 },"], [0] * (ord(chars[-1]) - ord(chars[0]) + 2)
+    preview = []
     for n, char in enumerate(chars):
         width = text_width(char, size)
         c = Canvas(int(width + weight * 2 + 8), line + 4)
@@ -205,6 +208,8 @@ def export_font(name, size=1.0, weight=2.0, gap=3.0, line=16, chars=None):
         glyphs.append("    { .bitmap_index = %d, .adv_w = %d, .box_w = %d, .box_h = %d, .ofs_x = %d, .ofs_y = %d },"
                       % (len(bits) // 2, round((width + gap) * 16), x1 - x0, y1 - y0, x0 - 2, bottom - y1))
         bits += list(alpha[y0:y1, x0:x1].reshape(-1))
+        if len(xs):
+            preview.append(np.dstack([np.ones((line, x1 - x0, 3)), alpha[:line, x0:x1] / 15]))
         bits += [0] * (len(bits) % 2)
         ids[ord(char) - ord(chars[0])] = n + 1
     data = [bits[i] << 4 | bits[i + 1] for i in range(0, len(bits), 2)]
@@ -242,7 +247,7 @@ const lv_font_t art_{0} = {{
     .line_height = {6}, .base_line = {7},
     .dsc = &_{0}_dsc, .fallback = LV_FONT_DEFAULT,
 }};""".format(name, c_lines("0x%02x", data), "\n".join(glyphs), c_lines("%d", ids),
-              ord(chars[0]), len(ids) - 1, line, line - bottom)
+              ord(chars[0]), len(ids) - 1, line, line - bottom), preview
 
 
 def preview_sheet(pictures, path, zoom=4, width=300):
@@ -264,6 +269,8 @@ def preview_sheet(pictures, path, zoom=4, width=300):
 def main():
     with Pool() as pool:
         results = pool.map(export_sprite, SPRITES, chunksize=1)
+    fonts = [export_font("font"),
+             export_font("font_small", 0.75, 1.6, 2.4, 12, "0123456789abcdef:IPv6 waitng.")]
     parts = ["""/**
  * @ingroup     snake_ui
  * @{
@@ -278,12 +285,12 @@ def main():
 
 #define RGB ART_RGB"""]
     parts += [code for code, _ in results]
-    parts += [export_skins(), export_bend(), export_font("font"),
-              export_font("font_small", 0.75, 1.6, 2.4, 12, "0123456789abcdef:IPv6 waitng.")]
+    parts += [export_skins(), export_bend()] + [code for code, _ in fonts]
     with open(sys.argv[1], "w") as f:
         f.write("\n\n".join(parts) + "\n")
     if len(sys.argv) > 2:
-        preview_sheet([p for _, pictures in results for p in pictures], sys.argv[2])
+        skins = [render((art.skin, i)) for i in range(len(P))]
+        preview_sheet([p for _, pictures in results + fonts for p in pictures] + skins, sys.argv[2])
 
 
 if __name__ == "__main__":

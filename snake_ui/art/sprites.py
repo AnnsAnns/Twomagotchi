@@ -2,10 +2,13 @@
 All graphics of the snake game.
 
 Each function draws one sprite in final pixels, see canvas.py. To use a picture
-from a file instead, return Image.open("file.png").convert("RGBA").
+from a file in this directory instead, return picture("file.png").
 """
 
 import math
+from pathlib import Path
+
+from PIL import Image
 
 from canvas import Canvas, arc, around, mix, spline
 from font import text_lines, text_width
@@ -29,6 +32,12 @@ PLAYERS = [
     dict(base="#fcc93e", light="#ffe98e", dark="#e39a1c", accent="#f07f2e", line="#85500f"),
     dict(base="#8f59cc", light="#c29df0", dark="#6438a3", accent="#ffc4e1", line="#38205f"),
 ]
+
+
+def picture(name):
+    """Picture from a file next to this script"""
+    return Image.open(Path(__file__).with_name(name)).convert("RGBA")
+
 
 # ground ---------------------------------------------------------------------
 
