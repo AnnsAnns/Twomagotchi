@@ -13,6 +13,8 @@
 #define PLACE_X(player)     (46 + (int)(player) * 76)
 #define PLACE_Y             (116)
 
+static unsigned _visible;    /* players that the display shows */
+
 static unsigned _joined(const ui_t *ui)
 {
     return snake_count(&ui->session.match, SNAKE_FLAG_JOINED);
@@ -20,7 +22,7 @@ static unsigned _joined(const ui_t *ui)
 
 static void _enter(ui_t *ui)
 {
-    ui->selected = _joined(ui);
+    _visible = _joined(ui);
     if (ui->session.host) {
         ui_say(ui, "Our meadow is open! Let's see who comes by...");
     }
@@ -36,17 +38,16 @@ static void _frame(ui_t *ui)
         ui_show(ui, &ui_match);
         return;
     }
-    if (_joined(ui) > ui->selected) {
-        unsigned player = ui->selected++;
+    if (_joined(ui) > _visible) {
+        unsigned player = _visible++;
 
         ui_dirty(ui, PLACE_X(player) - 32, PLACE_Y - 44, 64, 80);
         ui_effect(ui, art_puff, PLACE_X(player), PLACE_Y - 14);
-        ui_say(ui, "%c%s%c is here! %s", UI_PLAYER_CHAR(player), ui_names[player],
-               UI_PLAIN_CHAR, ui->session.host ? "Press OK to start the match." : "");
+        ui_say(ui, "%c%s%c is here!", UI_PLAYER_CHAR(player), ui_names[player], UI_PLAIN_CHAR);
     }
     ui_bubble_frame(ui);
     ui_meadow_frame(ui);
-    for (unsigned i = 0; i < ui->selected; i++) {
+    for (unsigned i = 0; i < _visible; i++) {
         ui_coil_frame(ui, i, PLACE_X(i), PLACE_Y + 4);
     }
     ui_effects_frame(ui);
@@ -68,14 +69,9 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
         }
     }
     ui_effects_draw(ui, ctx);
-    ui_bubble_draw(ui, ctx, 0);
+    ui_bubble_draw(ui, ctx, 0, ui->session.host ? "OK: start" : "Hold OK: leave");
 }
 
-static void _key(ui_t *ui, snake_key_t key)
-{
-    if (key == SNAKE_KEY_OK) {
-        snake_session_proceed(&ui->session, ui->now);
-    }
-}
-
-const ui_scene_t ui_lobby = { .enter = _enter, .frame = _frame, .draw = _draw, .key = _key };
+const ui_scene_t ui_lobby = {
+    .enter = _enter, .frame = _frame, .draw = _draw, .key = ui_key_proceed,
+};

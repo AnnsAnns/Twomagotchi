@@ -127,14 +127,10 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
                  me ? "win" : "wins");
     }
     ui_banner(ctx, title, ui_colors[LV_MAX(winner, 0)]);
-    ui_bubble_draw(ui, ctx, LV_MAX(winner, 0));
+    ui_bubble_draw(ui, ctx, LV_MAX(winner, 0),
+                   ui->session.host ? "OK: go on" : "Hold OK: leave");
 }
 
-static void _key(ui_t *ui, snake_key_t key)
-{
-    if (key == SNAKE_KEY_OK) {
-        snake_session_proceed(&ui->session, ui->now);
-    }
-}
-
-const ui_scene_t ui_result = { .enter = _enter, .frame = _frame, .draw = _draw, .key = _key };
+const ui_scene_t ui_result = {
+    .enter = _enter, .frame = _frame, .draw = _draw, .key = ui_key_proceed,
+};

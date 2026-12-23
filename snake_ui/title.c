@@ -19,8 +19,8 @@
 #define LOGO_Y          (50)
 #define SNAKE_X         (114)
 #define SNAKE_Y         (156)
-#define MENU_X          (162)
-#define MENU_Y          (104)
+#define MENU_X          (152)
+#define MENU_Y          (98)
 #define MENU_W          (146)
 #define ENTRY_H         (24)
 #define MENU_H          (2 * ENTRY_H + 10)
@@ -32,6 +32,7 @@ static const int16_t _logo_x[ART_LOGO_LEN] = { 57, 112, 164, 216, 263 };
 
 static lv_area_t _logo[ART_LOGO_LEN];
 static lv_area_t _cursor;
+static unsigned _selected;
 
 /* one letter after the other jumps */
 static int _logo_y(const ui_t *ui, unsigned letter)
@@ -43,13 +44,13 @@ static int _logo_y(const ui_t *ui, unsigned letter)
 
 static void _cursor_position(const ui_t *ui, int *x, int *y)
 {
-    *x = MENU_X + 4 + ((ui->now / 320) & 1);
-    *y = MENU_Y + 5 + ENTRY_H / 2 + ui->selected * ENTRY_H;
+    *x = MENU_X + 17 + ((ui->now / 320) & 1);
+    *y = MENU_Y + 5 + ENTRY_H / 2 + _selected * ENTRY_H;
 }
 
 static void _enter(ui_t *ui)
 {
-    ui->selected = 0;
+    _selected = 0;
     memset(_logo, 0, sizeof(_logo));
     ui_say(ui, "Hello there! Shall we open our meadow, or visit a friend?");
 }
@@ -88,21 +89,21 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     ui_box(ctx, MENU_X, MENU_Y, MENU_W, MENU_H, 20, UI_CREAM, LV_OPA_COVER);
     for (unsigned i = 0; i < ARRAY_SIZE(_entries); i++) {
         y = MENU_Y + 5 + i * ENTRY_H;
-        if (i == ui->selected) {
+        if (i == _selected) {
             ui_box(ctx, MENU_X + 6, y, MENU_W - 12, ENTRY_H, LV_RADIUS_CIRCLE,
-                   UI_RGB(0xffd873), LV_OPA_COVER);
+                   UI_YELLOW, LV_OPA_COVER);
         }
         ui_text(ctx, MENU_X + 30, y + 4, UI_INK, _entries[i], UINT_MAX);
     }
     _cursor_position(ui, &x, &y);
     ui_sprite(ctx, art_fruit, x, y, 0, false);
-    ui_bubble_draw(ui, ctx, 0);
+    ui_bubble_draw(ui, ctx, 0, "Press OK");
 }
 
 static void _key(ui_t *ui, snake_key_t key)
 {
     if (key == SNAKE_KEY_OK) {
-        if (ui->selected == 0) {
+        if (_selected == 0) {
             snake_session_host(&ui->session, ui->now);
         }
         else {
@@ -111,7 +112,7 @@ static void _key(ui_t *ui, snake_key_t key)
         ui_show(ui, &ui_lobby);
     }
     else if ((key == SNAKE_KEY_UP) || (key == SNAKE_KEY_DOWN)) {
-        ui->selected = !ui->selected;
+        _selected = !_selected;
         ui_dirty(ui, MENU_X, MENU_Y, MENU_W, MENU_H);
     }
 }

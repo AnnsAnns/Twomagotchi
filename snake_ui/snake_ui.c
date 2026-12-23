@@ -91,6 +91,13 @@ static void _open_curtain(ui_t *ui)
     ui_dirty(ui, UI_WIDTH / 2 + ui->reveal - REVEAL_WIDTH, 0, REVEAL_WIDTH, UI_HEIGHT);
 }
 
+void ui_key_proceed(ui_t *ui, snake_key_t key)
+{
+    if (key == SNAKE_KEY_OK) {
+        snake_session_proceed(&ui->session, ui->now);
+    }
+}
+
 static void _on_key(ui_t *ui, snake_key_t key)
 {
     if ((key == SNAKE_KEY_BACK) && (ui->scene != &ui_title)) {

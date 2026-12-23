@@ -66,10 +66,19 @@ void snake_session_host(snake_session_t *session, uint32_t now);
 void snake_session_join(snake_session_t *session, uint32_t now);
 
 /**
- * @brief   Go on: start the match in the lobby, or return there after a match
+ * @brief   Check if @ref snake_session_proceed has an effect
  *
- * Only the host can do this. The call has no effect for guests. If only bots are
- * left, the host can also return to the lobby before the match is over.
+ * Only the host can go on, in the lobby and after a match. If only bots are left,
+ * the host does not have to wait for the end of the match.
+ *
+ * @param[in] session   current session
+ *
+ * @return  true if this device can go on
+ */
+bool snake_session_can_proceed(const snake_session_t *session);
+
+/**
+ * @brief   Go on: start the match in the lobby, or return there after a match
  *
  * @param[in,out] session   current session
  * @param[in]     now       current time in milliseconds

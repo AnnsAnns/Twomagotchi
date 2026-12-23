@@ -97,16 +97,23 @@ void snake_session_join(snake_session_t *session, uint32_t now)
     session->host = false;
 }
 
+bool snake_session_can_proceed(const snake_session_t *session)
+{
+    const snake_match_t *match = &session->match;
+
+    return session->host && ((match->phase == SNAKE_LOBBY) || (match->phase == SNAKE_OVER)
+                             || !(match->players[session->me].flags & SNAKE_FLAG_ALIVE));
+}
+
 void snake_session_proceed(snake_session_t *session, uint32_t now)
 {
-    if (!session->host) {
+    if (!snake_session_can_proceed(session)) {
         return;
     }
     if (session->match.phase == SNAKE_LOBBY) {
         snake_start(&session->match);
     }
-    else if (!(session->match.players[session->me].flags & SNAKE_FLAG_ALIVE)
-             || (session->match.phase == SNAKE_OVER)) {
+    else {
         snake_reopen(&session->match);
     }
     session->updated = now;

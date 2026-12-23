@@ -43,8 +43,8 @@ extern "C" {
 #define UI_INK          UI_RGB(0x6b4a2b)
 #define UI_CREAM        UI_RGB(0xfff6dc)
 #define UI_SHADE        UI_RGB(0x3f7a3a)
-#define UI_ORANGE       UI_RGB(0xf7a13a)
 #define UI_WHITE        UI_RGB(0xffffff)
+#define UI_ORANGE       UI_RGB(0xf7a13a)
 #define UI_YELLOW       UI_RGB(0xffd873)    /**< the own player, or a selected entry */
 /** @} */
 
@@ -56,7 +56,6 @@ typedef struct {
     uint32_t now;               /**< time of this frame in milliseconds */
     uint32_t since;             /**< time when the scene became visible */
     snake_session_t session;    /**< current match */
-    uint8_t selected;           /**< selected entry of a menu */
     uint8_t reveal;             /**< visible half width of a new scene */
     uint16_t typed;             /**< visible characters in the speech bubble */
     char text[UI_TEXT_MAX];     /**< text in the speech bubble */
@@ -114,6 +113,11 @@ void ui_show(ui_t *ui, const ui_scene_t *scene);
  * @brief   Let the device vibrate for some time
  */
 void ui_vibrate(ui_t *ui, unsigned ms);
+
+/**
+ * @brief   Key function for scenes where OK goes on, only the host can do this
+ */
+void ui_key_proceed(ui_t *ui, snake_key_t key);
 
 /**
  * @brief   Request to draw an area again
@@ -291,8 +295,13 @@ void ui_bubble_frame(ui_t *ui);
 
 /**
  * @brief   Draw the speech bubble of a player
+ *
+ * @param[in] ui        user interface
+ * @param[in] ctx       drawing context
+ * @param[in] player    player who talks
+ * @param[in] hint      tells what the OK button does
  */
-void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, const char *hint);
 
 #ifdef __cplusplus
 }
