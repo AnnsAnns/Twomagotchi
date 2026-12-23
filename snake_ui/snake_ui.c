@@ -32,7 +32,8 @@ void ui_dirty(const ui_t *ui, int x, int y, int w, int h)
     };
 
     if (area.x1 <= area.x2) {
-        lv_obj_invalidate_area(lv_scr_act(), &area);
+        /* lv_obj_invalidate_area() would add 5 pixels on each side */
+        _lv_inv_area(NULL, &area);
     }
 }
 
@@ -106,12 +107,16 @@ static void _on_frame(lv_timer_t *timer)
     int key;
 
     ui->now = lv_tick_get();
+    /* keys first, so that a turn still counts for a step in the same frame */
+    while ((key = tsrb_get_one(&_keys)) >= 0) {
+        /* keys that come too early were meant for the last scene */
+        if (ui->reveal >= UI_WIDTH / 2) {
+            _on_key(ui, key);
+        }
+    }
     if ((ui->scene != &ui_title) && (snake_session_update(&ui->session, ui->now) < 0)) {
         ui_show(ui, &ui_title);
         ui_say(ui, "We have lost our friends... Shall we open our own meadow?");
-    }
-    while ((key = tsrb_get_one(&_keys)) >= 0) {
-        _on_key(ui, key);
     }
     _open_curtain(ui);
     ui->scene->frame(ui);
@@ -141,8 +146,9 @@ void snake_ui_init(void)
     _ui.now = lv_tick_get();
     ui_show(&_ui, &ui_title);
     _ui.reveal = UI_WIDTH / 2;      /* LVGL draws the first scene as a whole */
-    /* run in every call of lv_timer_handler(), just before LVGL draws */
+    /* run in every call of lv_timer_handler(), and then let LVGL draw */
     lv_timer_create(_on_frame, 0, &_ui);
+    lv_timer_set_period(_lv_disp_get_refr_timer(NULL), 0);
 }
 
 void snake_ui_key(snake_key_t key)

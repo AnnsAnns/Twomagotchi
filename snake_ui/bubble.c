@@ -74,7 +74,7 @@ void ui_say(ui_t *ui, const char *format, ...)
     va_end(args);
     _wrap(ui->text);
     ui->typed = 0;
-    ui_dirty(ui, BUBBLE_X, TAG_Y, BUBBLE_W, BUBBLE_Y + BUBBLE_H - TAG_Y);
+    ui_dirty(ui, BUBBLE_X, TAG_Y, BUBBLE_W, BUBBLE_Y + BUBBLE_H + 3 - TAG_Y);
 }
 
 void ui_bubble_frame(ui_t *ui)
@@ -92,7 +92,7 @@ void ui_bubble_frame(ui_t *ui)
             y += UI_LINE;
         }
     }
-    ui_dirty(ui, x - 1, y, _width(ui->text[ui->typed]) + 2, UI_LINE);
+    ui_dirty(ui, x - 1, y - 2, _width(ui->text[ui->typed]) + 2, UI_LINE + 2);
     ui->typed++;
 }
 

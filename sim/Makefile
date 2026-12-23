@@ -18,8 +18,9 @@ CFLAGS += -DTHREAD_STACKSIZE_MAIN='(64 * 1024)'
 CFLAGS += -DSDL_ZOOM=3
 # allow long commands
 CFLAGS += -DSTDIO_RX_BUFSIZE=256
-# The simulation controls the clock of LVGL, see main.c
+# The simulation controls the clock of LVGL and the session, see main.c
 LINKFLAGS += -Wl,--wrap=lv_tick_get -Wl,--wrap=lv_tick_elaps
+LINKFLAGS += -Wl,--wrap=snake_session_update
 
 DEVELHELP ?= 1
 QUIET ?= 1

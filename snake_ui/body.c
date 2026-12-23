@@ -226,12 +226,15 @@ void ui_snake_frame(const ui_t *ui, unsigned player)
     snake_dir_t to = snake_opposite(snake_trail(snake, 0));
     lv_area_t tail = { .x1 = 1, .x2 = 0 };
     unsigned picture = _head_picture(ui, player);
-    int x, y;
+    int x = 0, y = 0;
 
     if (end == 0) {
         return;
     }
     bool tongue = _tongue(ui, player, &x, &y);
+    if (tongue && (to == SNAKE_LEFT)) {
+        x += 2 * art_tongue->x + 1 - art_tongue->width;     /* it is mirrored */
+    }
     ui_dirty_sprite(ui, &_last[player].tongue, tongue ? art_tongue : NULL, x, y);
 
     if ((progress == _last[player].progress) && (cell == _last[player].cell)
@@ -257,6 +260,11 @@ void ui_snake_frame(const ui_t *ui, unsigned player)
     }
     ui_dirty_move(ui, &_last[player].tail, &tail);
     _last[player].len = snake->len;
+    /* from the top of the head to the shadow below the neck */
     ui_snake_position(ui, player, &x, &y);
-    ui_dirty_sprite(ui, &_last[player].head, snake->len ? art_head : NULL, x, y);
+    lv_area_t head = {
+        .x1 = x - art_head->x, .y1 = y - art_head->y,
+        .x2 = x - art_head->x + art_head->width - 1, .y2 = y + ART_CELL / 2 + SHADOW_Y - 1,
+    };
+    ui_dirty_move(ui, &_last[player].head, &head);
 }

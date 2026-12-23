@@ -304,6 +304,9 @@ static void _frame_result(ui_t *ui)
     }
     _last.result = true;
     ui_dirty(ui, BOARD_X, BOARD_Y, BOARD_W, BOARD_H + 4);
+    if (winner >= 0) {
+        ui_coil_frame(ui, winner, BOARD_X + 52, BOARD_Y + 65);      /* remember its look */
+    }
     const char *hint = ui->session.host ? "Press OK to go on." : "";
     if (_joined(match) == 1) {
         unsigned score = match->players[ui->session.me].score;
@@ -351,6 +354,17 @@ static void _frame(ui_t *ui)
     if (match->phase == SNAKE_LOBBY) {
         ui_show(ui, &ui_lobby);
         return;
+    }
+    if ((_last.match.phase != SNAKE_LOBBY)
+        && ((match->phase < _last.match.phase) || (match->seed != _last.match.seed))) {
+        /* this is already the next match, its lobby was too short to be seen */
+        ui_show(ui, &ui_match);
+        return;
+    }
+    if ((uint8_t)(match->steps - _last.match.steps) > 1) {
+        /* a guest has missed something: draw all snakes again, and also their
+         * shadows below the field */
+        ui_dirty(ui, UI_FIELD_X, UI_FIELD_Y, UI_WIDTH - 2 * UI_FIELD_X, UI_HEIGHT - UI_FIELD_Y);
     }
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         const snake_t *snake = &match->players[i];

@@ -50,13 +50,15 @@ static int _drift_x(const ui_t *ui, const thing_t *thing)
 
 void ui_meadow_frame(const ui_t *ui)
 {
-    if ((ui->now / DRIFT_MS) == ((ui->now - CONFIG_SNAKE_UI_FRAME_MS) / DRIFT_MS)) {
-        return;
-    }
+    static lv_area_t last[ARRAY_SIZE(_drifting)];
+
     for (unsigned i = 0; i < ARRAY_SIZE(_drifting); i++) {
         const thing_t *thing = &_drifting[i];
-        ui_dirty(ui, _drift_x(ui, thing) - thing->sprite->x - 1, thing->y - thing->sprite->y,
-                 thing->sprite->width + 1, thing->sprite->height);
+        int x = _drift_x(ui, thing);
+
+        if (x - thing->sprite->x != last[i].x1) {
+            ui_dirty_sprite(ui, &last[i], thing->sprite, x, thing->y);
+        }
     }
 }
 

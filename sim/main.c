@@ -15,6 +15,7 @@
 #include "shell.h"
 #include "ztimer.h"
 
+#include "snake_session.h"
 #include "snake_ui.h"
 
 #define WIDTH           (320)
@@ -23,6 +24,7 @@
 #define AREA_NS         (60000) /**< time to set up the transfer of an area */
 
 static uint32_t _now;                       /* current time in milliseconds */
+static unsigned _lost;                      /* states of the match to skip */
 static lv_color_t _screen[HEIGHT * WIDTH];  /* content of the display */
 static struct {
     uint32_t frames;
@@ -33,6 +35,8 @@ static struct {
     uint32_t busy_time;                     /* time of the longest transfer */
 } _stats;
 
+int __real_snake_session_update(snake_session_t *session, uint32_t now);
+
 /* replace the clock of LVGL */
 uint32_t __wrap_lv_tick_get(void)
 {
@@ -42,6 +46,18 @@ uint32_t __wrap_lv_tick_get(void)
 uint32_t __wrap_lv_tick_elaps(uint32_t since)
 {
     return _now - since;
+}
+
+/* some states of the match get lost on their way to the display */
+int __wrap_snake_session_update(snake_session_t *session, uint32_t now)
+{
+    int res = __real_snake_session_update(session, now);
+
+    for (; _lost && (res > 0) && (session->match.phase != SNAKE_LOBBY); _lost--) {
+        session->updated -= CONFIG_SNAKE_STEP_MS;
+        res = __real_snake_session_update(session, now);
+    }
+    return res;
 }
 
 static void _flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels)
@@ -161,6 +177,12 @@ static int _cmd_stats(int argc, char **argv)
     return 0;
 }
 
+static int _cmd_lose(int argc, char **argv)
+{
+    _lost = (argc > 1) ? atoi(argv[1]) : 1;
+    return 0;
+}
+
 static int _cmd_say(int argc, char **argv)
 {
     snake_ui_say((argc > 1) ? argv[1] : "");
@@ -176,6 +198,7 @@ static int _cmd_seed(int argc, char **argv)
 static const shell_command_t _commands[] = {
     { "run", "let <ms> milliseconds pass", _cmd_run },
     { "shot", "save the display to <file.ppm>", _cmd_shot },
+    { "lose", "let the display miss the next <number> steps of the match", _cmd_lose },
     { "say", "show \"<text>\" in the speech bubble", _cmd_say },
     { "seed", "set the <number> that all random events depend on", _cmd_seed },
     { "stats", "print and reset the load of the display bus", _cmd_stats },
