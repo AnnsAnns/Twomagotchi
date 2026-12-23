@@ -1,5 +1,6 @@
 USEMODULE += snake
 USEMODULE += fmt
+USEMODULE += tsrb
 
 USEPKG += lvgl
 USEMODULE += lvgl_contrib

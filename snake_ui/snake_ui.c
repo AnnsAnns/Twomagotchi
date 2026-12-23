@@ -1,0 +1,151 @@
+/**
+ * @ingroup     snake_ui
+ * @{
+ *
+ * @file
+ * @brief       Frame loop, keys and change of the scenes
+ *
+ * @}
+ */
+
+#include <string.h>
+
+#include "macros/utils.h"
+#include "tsrb.h"
+
+#include "ui.h"
+
+#define REVEAL_WIDTH    (16)    /**< pixels per frame when a scene opens */
+
+const char *const ui_names[SNAKE_PLAYERS_MAX] = { "Poppy", "Skye", "Honey", "Plum" };
+
+static ui_t _ui;
+static uint8_t _key_buf[8];
+static tsrb_t _keys = TSRB_INIT(_key_buf);
+
+void ui_dirty(const ui_t *ui, int x, int y, int w, int h)
+{
+    /* the rest of a new scene is drawn when the curtain opens */
+    lv_area_t area = {
+        .x1 = MAX(x, UI_WIDTH / 2 - ui->reveal), .y1 = y,
+        .x2 = MIN(x + w, UI_WIDTH / 2 + ui->reveal) - 1, .y2 = y + h - 1,
+    };
+
+    if (area.x1 <= area.x2) {
+        lv_obj_invalidate_area(lv_scr_act(), &area);
+    }
+}
+
+void ui_dirty_move(const ui_t *ui, lv_area_t *last, const lv_area_t *area)
+{
+    lv_area_t both = *area;
+
+    if (last->x1 < last->x2) {
+        _lv_area_join(&both, area, last);
+        if (lv_area_get_size(&both) > lv_area_get_size(area) + lv_area_get_size(last)) {
+            /* too far away from each other */
+            ui_dirty(ui, last->x1, last->y1, lv_area_get_width(last), lv_area_get_height(last));
+            both = *area;
+        }
+    }
+    ui_dirty(ui, both.x1, both.y1, lv_area_get_width(&both), lv_area_get_height(&both));
+    *last = *area;
+}
+
+void ui_dirty_sprite(const ui_t *ui, lv_area_t *last, const art_sprite_t *sprite, int x, int y)
+{
+    lv_area_t area = *last;
+
+    if (sprite) {
+        lv_area_set(&area, x - sprite->x, y - sprite->y, x - sprite->x + sprite->width - 1,
+                    y - sprite->y + sprite->height - 1);
+    }
+    if (area.x1 < area.x2) {
+        ui_dirty_move(ui, last, &area);
+    }
+    if (!sprite) {
+        memset(last, 0, sizeof(*last));
+    }
+}
+
+void ui_show(ui_t *ui, const ui_scene_t *scene)
+{
+    ui->scene = scene;
+    ui->since = ui->now;
+    ui->reveal = 0;
+    ui_effects_reset();
+    scene->enter(ui);
+}
+
+/* A new scene opens from the center to both sides. Sending all pixels takes
+ * time anyway, this way it looks like a transition. */
+static void _open_curtain(ui_t *ui)
+{
+    if (ui->reveal >= UI_WIDTH / 2) {
+        return;
+    }
+    ui->reveal += REVEAL_WIDTH;
+    ui_dirty(ui, UI_WIDTH / 2 - ui->reveal, 0, REVEAL_WIDTH, UI_HEIGHT);
+    ui_dirty(ui, UI_WIDTH / 2 + ui->reveal - REVEAL_WIDTH, 0, REVEAL_WIDTH, UI_HEIGHT);
+}
+
+static void _on_frame(lv_timer_t *timer)
+{
+    ui_t *ui = timer->user_data;
+    int key;
+
+    ui->now = lv_tick_get();
+    ui->stepped = (ui->scene != &ui_title)
+                  && snake_session_update(&ui->session, ui->now);
+    while ((key = tsrb_get_one(&_keys)) >= 0) {
+        ui->scene->key(ui, key);
+    }
+    _open_curtain(ui);
+    ui->scene->frame(ui);
+}
+
+static void _on_draw(lv_event_t *event)
+{
+    ui_t *ui = lv_event_get_user_data(event);
+
+    ui->scene->draw(ui, lv_event_get_draw_ctx(event));
+    lv_event_stop_processing(event);
+}
+
+static void _on_cover_check(lv_event_t *event)
+{
+    /* the scenes have no gaps: tell LVGL to draw nothing below */
+    lv_event_stop_processing(event);
+}
+
+void snake_ui_init(void)
+{
+    lv_obj_t *screen = lv_scr_act();
+
+    lv_obj_add_event_cb(screen, _on_draw, LV_EVENT_DRAW_MAIN | LV_EVENT_PREPROCESS, &_ui);
+    lv_obj_add_event_cb(screen, _on_cover_check,
+                        LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS, NULL);
+    _ui.now = lv_tick_get();
+    ui_show(&_ui, &ui_title);
+    _ui.reveal = UI_WIDTH / 2;      /* LVGL draws the first scene as a whole */
+    /* run in every call of lv_timer_handler(), just before LVGL draws */
+    lv_timer_create(_on_frame, 0, &_ui);
+}
+
+void snake_ui_key(snake_key_t key)
+{
+    tsrb_add_one(&_keys, key);
+}
+
+void snake_ui_say(const char *text)
+{
+    ui_say(&_ui, "%s", text);
+}
+
+void snake_ui_set_address(const char *text)
+{
+    if (strncmp(_ui.address, text, sizeof(_ui.address) - 1) != 0) {
+        strncpy(_ui.address, text, sizeof(_ui.address) - 1);
+        ui_dirty(&_ui, 0, 0, UI_WIDTH, 16);
+    }
+}
