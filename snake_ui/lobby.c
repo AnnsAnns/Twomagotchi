@@ -15,12 +15,7 @@
 
 static unsigned _joined(const ui_t *ui)
 {
-    unsigned joined = 0;
-
-    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        joined += ui->session.match.players[i].flags & SNAKE_FLAG_JOINED;
-    }
-    return joined;
+    return snake_count(&ui->session.match, SNAKE_FLAG_JOINED);
 }
 
 static void _enter(ui_t *ui)

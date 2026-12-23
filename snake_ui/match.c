@@ -46,12 +46,7 @@ static struct {
 
 static int _joined(const snake_match_t *match)
 {
-    int joined = 0;
-
-    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        joined += match->players[i].flags & SNAKE_FLAG_JOINED;
-    }
-    return joined;
+    return snake_count(match, SNAKE_FLAG_JOINED);
 }
 
 /* fruits fall from a tree and later jump from time to time */

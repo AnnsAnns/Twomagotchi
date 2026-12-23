@@ -8,6 +8,7 @@
  * @}
  */
 
+#include <assert.h>
 #include <errno.h>
 #include <string.h>
 
@@ -79,7 +80,6 @@ void snake_mark(const snake_match_t *match, uint8_t *cells)
 static void _place_fruit(snake_match_t *match, snake_fruit_t *fruit)
 {
     BITFIELD(used, SNAKE_CELLS);
-    unsigned free = 0;
 
     snake_mark(match, used);
     for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
@@ -87,9 +87,7 @@ static void _place_fruit(snake_match_t *match, snake_fruit_t *fruit)
             bf_set(used, match->fruits[i].cell);
         }
     }
-    for (unsigned cell = 0; cell < SNAKE_CELLS; cell++) {
-        free += !bf_isset(used, cell);
-    }
+    unsigned free = SNAKE_CELLS - bf_popcnt(used, SNAKE_CELLS);
 
     fruit->cell = SNAKE_CELL_NONE;
     if (free == 0) {
@@ -261,10 +259,18 @@ static void _move_snakes(snake_match_t *match)
     }
 }
 
+unsigned snake_count(const snake_match_t *match, uint8_t flag)
+{
+    unsigned count = 0;
+
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        count += !!(match->players[i].flags & flag);
+    }
+    return count;
+}
+
 void snake_step(snake_match_t *match)
 {
-    unsigned joined = 0;
-    unsigned alive = 0;
 
     match->steps++;
     if (match->phase == SNAKE_COUNTDOWN) {
@@ -287,11 +293,8 @@ void snake_step(snake_match_t *match)
     }
 
     _move_snakes(match);
-    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        joined += !!(match->players[i].flags & SNAKE_FLAG_JOINED);
-        alive += !!(match->players[i].flags & SNAKE_FLAG_ALIVE);
-    }
-    if ((alive == 0) || ((alive == 1) && (joined > 1))) {
+    unsigned alive = snake_count(match, SNAKE_FLAG_ALIVE);
+    if ((alive == 0) || ((alive == 1) && (snake_count(match, SNAKE_FLAG_JOINED) > 1))) {
         match->phase = SNAKE_OVER;
     }
 }

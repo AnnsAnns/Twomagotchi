@@ -154,6 +154,16 @@ void snake_turn(snake_match_t *match, unsigned player, snake_dir_t dir);
 void snake_step(snake_match_t *match);
 
 /**
+ * @brief   Count the players that have a flag
+ *
+ * @param[in] match     current match
+ * @param[in] flag      one of SNAKE_FLAG_*
+ *
+ * @return  number of players
+ */
+unsigned snake_count(const snake_match_t *match, uint8_t flag);
+
+/**
  * @brief   Check if a snake has moved in the last step
  *
  * @param[in] match     current match

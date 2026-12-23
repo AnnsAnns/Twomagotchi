@@ -40,16 +40,6 @@ static void _run(unsigned players)
     }
 }
 
-static unsigned _marked(const uint8_t *cells)
-{
-    unsigned count = 0;
-
-    for (unsigned i = 0; i < SNAKE_CELLS; i++) {
-        count += bf_isset(cells, i);
-    }
-    return count;
-}
-
 static void test_join(void)
 {
     snake_open(&_match);
@@ -283,7 +273,7 @@ static void test_bots(void)
                      ? match->players[i].len : 0;
             }
             snake_mark(match, cells);
-            TEST_ASSERT_EQUAL_INT(len, _marked(cells));
+            TEST_ASSERT_EQUAL_INT(len, bf_popcnt(cells, SNAKE_CELLS));
             for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
                 if (match->phase != SNAKE_LOBBY) {
                     TEST_ASSERT(match->fruits[i].cell < SNAKE_CELLS);
