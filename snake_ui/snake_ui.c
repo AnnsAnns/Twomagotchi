@@ -89,16 +89,29 @@ static void _open_curtain(ui_t *ui)
     ui_dirty(ui, UI_WIDTH / 2 + ui->reveal - REVEAL_WIDTH, 0, REVEAL_WIDTH, UI_HEIGHT);
 }
 
+static void _on_key(ui_t *ui, snake_key_t key)
+{
+    if ((key == SNAKE_KEY_BACK) && (ui->scene != &ui_title)) {
+        snake_session_leave(&ui->session);
+        ui_show(ui, &ui_title);
+    }
+    else {
+        ui->scene->key(ui, key);
+    }
+}
+
 static void _on_frame(lv_timer_t *timer)
 {
     ui_t *ui = timer->user_data;
     int key;
 
     ui->now = lv_tick_get();
-    ui->stepped = (ui->scene != &ui_title)
-                  && snake_session_update(&ui->session, ui->now);
+    if ((ui->scene != &ui_title) && (snake_session_update(&ui->session, ui->now) < 0)) {
+        ui_show(ui, &ui_title);
+        ui_say(ui, "We have lost our friends... Shall we open our own meadow?");
+    }
     while ((key = tsrb_get_one(&_keys)) >= 0) {
-        ui->scene->key(ui, key);
+        _on_key(ui, key);
     }
     _open_curtain(ui);
     ui->scene->frame(ui);

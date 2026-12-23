@@ -53,7 +53,6 @@ typedef struct {
     uint32_t now;               /**< time of this frame in milliseconds */
     uint32_t since;             /**< time when the scene became visible */
     snake_session_t session;    /**< current match */
-    bool stepped;               /**< the match has changed in this frame */
     uint8_t selected;           /**< selected entry of a menu */
     uint8_t reveal;             /**< visible half width of a new scene */
     uint16_t typed;             /**< visible characters in the speech bubble */

@@ -383,9 +383,6 @@ static void _key(ui_t *ui, snake_key_t key)
     else if (_last.result && (key == SNAKE_KEY_OK)) {
         snake_session_proceed(&ui->session, ui->now);
     }
-    else if (_last.result && (key == SNAKE_KEY_BACK)) {
-        ui_show(ui, &ui_title);
-    }
 }
 
 const ui_scene_t ui_match = { .enter = _enter, .frame = _frame, .draw = _draw, .key = _key };

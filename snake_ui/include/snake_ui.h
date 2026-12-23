@@ -34,7 +34,7 @@ typedef enum {
     SNAKE_KEY_DOWN,
     SNAKE_KEY_LEFT,
     SNAKE_KEY_OK,       /**< confirm */
-    SNAKE_KEY_BACK,     /**< leave the lobby or the results */
+    SNAKE_KEY_BACK,     /**< leave the match and return to the title */
 } snake_key_t;
 
 /**

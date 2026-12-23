@@ -73,10 +73,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 
 static void _key(ui_t *ui, snake_key_t key)
 {
-    if (key == SNAKE_KEY_BACK) {
-        ui_show(ui, &ui_title);
-    }
-    else if (key == SNAKE_KEY_OK) {
+    if (key == SNAKE_KEY_OK) {
         snake_session_proceed(&ui->session, ui->now);
     }
 }

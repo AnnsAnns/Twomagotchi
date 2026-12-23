@@ -11,12 +11,21 @@
  * There is no network yet: the host runs on this device in both roles, and bots
  * take the places of all other players. The functions map to CoAP as follows:
  *
- * | Function                  | Host                    | Guest               |
- * |---------------------------|-------------------------|---------------------|
- * | @ref snake_session_host   | offer the resources     | -                   |
- * | @ref snake_session_join   | `POST`: snake_join()    | find host, `POST`   |
- * | @ref snake_session_turn   | `PUT`: snake_turn()     | `PUT` the direction |
- * | @ref snake_session_update | step, notify the guests | take over the match |
+ * | Function                  | Host                       | Guest                       |
+ * |---------------------------|----------------------------|-----------------------------|
+ * | @ref snake_session_host   | offer a resource to join   | -                           |
+ * | @ref snake_session_join   | `POST`: snake_join()       | offer the match, `POST`     |
+ * | @ref snake_session_turn   | `PUT`: snake_turn()        | snake_turn(), `PUT` it      |
+ * | @ref snake_session_update | step, `PUT` it to guests   | take over the latest match  |
+ * | @ref snake_session_leave  | `DELETE`: forget the guest | `DELETE`                    |
+ *
+ * unicoap cannot observe resources yet. Therefore, each guest offers a resource
+ * for the match, and the host sends the new state to all of them.
+ *
+ * The handlers of these resources run in the thread of unicoap. They only store
+ * what they receive, @ref snake_session_update takes it over. A guest has to check
+ * a match first, because the user interface relies on valid cells, lengths, kinds of
+ * fruits and timers.
  * @{
  *
  * @file
@@ -59,7 +68,8 @@ void snake_session_join(snake_session_t *session, uint32_t now);
 /**
  * @brief   Go on: start the match in the lobby, or return there after a match
  *
- * Only the host can do this. The call has no effect for guests.
+ * Only the host can do this. The call has no effect for guests. If only bots are
+ * left, the host can also return to the lobby before the match is over.
  *
  * @param[in,out] session   current session
  * @param[in]     now       current time in milliseconds
@@ -77,12 +87,24 @@ void snake_session_turn(snake_session_t *session, snake_dir_t dir);
 /**
  * @brief   Bring the match up to date
  *
+ * This function never blocks.
+ *
  * @param[in,out] session   current session
  * @param[in]     now       current time in milliseconds
  *
- * @return  true if there is a new state of the match
+ * @retval  1               there is a new state of the match
+ * @retval  0               nothing has changed
+ * @return  negative errno if the session has ended, e.g. because the host is gone.
+ *          This cannot happen with bots.
  */
-bool snake_session_update(snake_session_t *session, uint32_t now);
+int snake_session_update(snake_session_t *session, uint32_t now);
+
+/**
+ * @brief   Leave the match and tell the other devices
+ *
+ * @param[in,out] session   current session, needs a new start after this
+ */
+void snake_session_leave(snake_session_t *session);
 
 #ifdef __cplusplus
 }

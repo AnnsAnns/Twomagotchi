@@ -24,47 +24,47 @@ SCRIPTS = {
         shot title_join; stats
     """,
     "lobby": """
-        run 1000; snake ok; run 700; shot lobby_open; run 1500; shot lobby_two; run 3000
+        run 1000; snake ok; run 700; shot lobby_open; run 1900; shot lobby_two; run 4000
         shot lobby_full; say "Hello, RIOTeer! Welcome to our itsy bitsy tiny CoAP server!"
         run 3000; shot lobby_say; stats
     """,
     "guest": """
-        run 1000; snake down; snake ok; run 2500; shot guest
+        run 1000; snake down; snake ok; run 4800; shot guest
     """,
     "match": """
-        run 1000; snake ok; run 4000; snake ok; run 1000; shot match_countdown; stats
+        run 1000; snake ok; run 6400; snake ok; run 1000; shot match_countdown; stats
         run 2300; shot match_start; strip match_move 6 66
         run 1500; snake down; run 2000; shot match_run; run 4000; stats; shot match_later
         run 20000; shot match_end; stats
     """,
     "result": """
-        run 1000; snake ok; run 1500; snake ok; run 5200; shot result_crash; run 4000
+        run 1000; snake ok; run 2400; snake ok; run 5200; shot result_crash; run 4000
         shot result; stats; snake ok; run 900; shot result_lobby
     """,
     "motion": """
-        seed 2; run 300; snake ok; run 900; strip lobby_join 4 99; run 2300; snake ok; run 1700
+        seed 2; run 300; snake ok; run 1980; strip lobby_join 4 99; run 4300; snake ok; run 1700
         strip countdown 4 99; run 2500; strip eat 8 66
     """,
     "solo": """
-        seed 9; run 1000; snake ok; snake ok; run 9000; shot result_solo
+        seed 9; run 1000; snake ok; run 400; snake ok; run 9000; shot result_solo
     """,
     # load of the bus with four snakes
     "load": """
-        seed 2; run 300; snake ok; run 4000; snake ok; run 1000; stats; run 2000; stats
+        seed 2; run 300; snake ok; run 6400; snake ok; run 1000; stats; run 2000; stats
         run 6000; stats
     """,
     # the pictures of all frames have to be the same as if they were drawn completely
     "check_menus": """
-        run 300; check 4000; snake down; check 300; snake up; snake ok; run 400; check 4500
+        run 300; check 4000; snake down; check 300; snake up; snake ok; run 400; check 7000
     """,
     "check_match": """
-        seed 3; run 300; snake ok; run 4000; snake ok; run 400; check 16000
+        seed 3; run 300; snake ok; run 6400; snake ok; run 400; check 16000
     """,
     "check_guest": """
-        seed 4; run 300; snake down; snake ok; run 7500; check 14000
+        seed 4; run 300; snake down; snake ok; run 8500; check 14000
     """,
     "check_solo": """
-        seed 5; run 300; snake ok; run 100; snake ok; run 400; check 10000; snake ok; run 400
+        seed 5; run 300; snake ok; run 400; snake ok; run 400; check 10000; snake ok; run 400
         check 1000
     """,
 }

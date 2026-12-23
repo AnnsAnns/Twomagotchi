@@ -10,6 +10,7 @@
 
 #include <limits.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "bitfield.h"
 #include "macros/utils.h"
@@ -17,8 +18,8 @@
 
 #include "snake_session.h"
 
-#define BOT_JOIN_MS     (900U)  /**< time between two bots that join */
-#define BOT_WAIT        (3U)    /**< the same time again until a bot starts the match */
+#define BOT_JOIN_MS     (2000U) /**< time between two bots that join */
+#define BOT_WAIT        (1U)    /**< the same time again until a bot starts the match */
 #define BOT_REOPEN      (40U)   /**< steps until a bot returns to the lobby */
 
 static int _distance(uint8_t a, uint8_t b)
@@ -104,7 +105,8 @@ void snake_session_proceed(snake_session_t *session, uint32_t now)
     if (session->match.phase == SNAKE_LOBBY) {
         snake_start(&session->match);
     }
-    else if (session->match.phase == SNAKE_OVER) {
+    else if (!(session->match.players[session->me].flags & SNAKE_FLAG_ALIVE)
+             || (session->match.phase == SNAKE_OVER)) {
         snake_reopen(&session->match);
     }
     session->updated = now;
@@ -115,14 +117,14 @@ void snake_session_turn(snake_session_t *session, snake_dir_t dir)
     snake_turn(&session->match, session->me, dir);
 }
 
-bool snake_session_update(snake_session_t *session, uint32_t now)
+int snake_session_update(snake_session_t *session, uint32_t now)
 {
     snake_match_t *match = &session->match;
     uint32_t period = (match->phase == SNAKE_LOBBY) ? BOT_JOIN_MS
                                                     : CONFIG_SNAKE_STEP_MS;
 
     if (now - session->updated < period) {
-        return false;
+        return 0;
     }
     session->updated += period;
 
@@ -130,12 +132,12 @@ bool snake_session_update(snake_session_t *session, uint32_t now)
         if ((snake_join(match) < 0) && !session->host && (++match->timer > BOT_WAIT)) {
             snake_start(match);
         }
-        return true;
+        return 1;
     }
     if ((match->phase == SNAKE_OVER) && !session->host
         && (match->timer >= BOT_REOPEN)) {
         snake_reopen(match);
-        return true;
+        return 1;
     }
     if (match->phase == SNAKE_RUNNING) {
         for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
@@ -145,5 +147,11 @@ bool snake_session_update(snake_session_t *session, uint32_t now)
         }
     }
     snake_step(match);
-    return true;
+    return 1;
+}
+
+void snake_session_leave(snake_session_t *session)
+{
+    /* the bots do not have to know it */
+    memset(session, 0, sizeof(*session));
 }
