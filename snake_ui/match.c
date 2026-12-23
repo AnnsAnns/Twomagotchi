@@ -351,8 +351,8 @@ static void _frame(ui_t *ui)
         if (_alive(&_last.match, i) && !_alive(match, i)) {
             /* between the head and what it has hit */
             ui_effect(ui, art_puff,
-                      ui_cell_x(snake->head) + ART_CELL / 2 + ui_dir_x[snake->dir] * 11,
-                      ui_cell_y(snake->head) + ART_CELL / 2 + ui_dir_y[snake->dir] * 11);
+                      ui_cell_x(snake->head) + ART_CELL / 2 + snake_dir_x[snake->dir] * 11,
+                      ui_cell_y(snake->head) + ART_CELL / 2 + snake_dir_y[snake->dir] * 11);
             if (i == ui->session.me) {
                 _last.crashed = ui->now;
             }

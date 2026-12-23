@@ -198,6 +198,11 @@ int snake_winner(const snake_match_t *match);
  */
 void snake_mark(const snake_match_t *match, uint8_t *cells);
 
+/** @brief Horizontal step to the neighbor in each @ref snake_dir_t */
+extern const int8_t snake_dir_x[4];
+/** @brief Vertical step to the neighbor in each @ref snake_dir_t */
+extern const int8_t snake_dir_y[4];
+
 /**
  * @brief   Get the cell next to another one
  *

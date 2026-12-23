@@ -30,26 +30,19 @@ static const struct {
     { .x = 4, .y = SNAKE_GRID_H - 5, .dir = SNAKE_RIGHT },
 };
 
+const int8_t snake_dir_x[] = {
+    [SNAKE_UP] = 0, [SNAKE_RIGHT] = 1, [SNAKE_DOWN] = 0, [SNAKE_LEFT] = -1
+};
+const int8_t snake_dir_y[] = {
+    [SNAKE_UP] = -1, [SNAKE_RIGHT] = 0, [SNAKE_DOWN] = 1, [SNAKE_LEFT] = 0
+};
+
 uint8_t snake_neighbor(uint8_t cell, snake_dir_t dir)
 {
-    unsigned x = cell % SNAKE_GRID_W;
-    unsigned y = cell / SNAKE_GRID_W;
-
     /* a step over the left or top border wraps around to a huge number */
-    switch (dir) {
-    case SNAKE_UP:
-        y--;
-        break;
-    case SNAKE_RIGHT:
-        x++;
-        break;
-    case SNAKE_DOWN:
-        y++;
-        break;
-    case SNAKE_LEFT:
-        x--;
-        break;
-    }
+    unsigned x = cell % SNAKE_GRID_W + snake_dir_x[dir];
+    unsigned y = cell / SNAKE_GRID_W + snake_dir_y[dir];
+
     if ((x >= SNAKE_GRID_W) || (y >= SNAKE_GRID_H)) {
         return SNAKE_CELL_NONE;
     }

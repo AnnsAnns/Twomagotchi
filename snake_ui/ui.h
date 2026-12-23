@@ -291,10 +291,6 @@ void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, bool sha
  */
 void ui_snake_head(lv_draw_ctx_t *ctx, unsigned player);
 
-/** @brief Steps to the neighbor in each direction, see @ref snake_dir_t */
-extern const int8_t ui_dir_x[4];
-extern const int8_t ui_dir_y[4];    /**< @copydoc ui_dir_x */
-
 /**
  * @brief   Get the center of a head on the field
  */

@@ -39,13 +39,6 @@ static struct {
 /** Heads of the resting snakes */
 static ui_actor_t _faces[SNAKE_PLAYERS_MAX];
 
-const int8_t ui_dir_x[] = {
-    [SNAKE_UP] = 0, [SNAKE_RIGHT] = 1, [SNAKE_DOWN] = 0, [SNAKE_LEFT] = -1
-};
-const int8_t ui_dir_y[] = {
-    [SNAKE_UP] = -1, [SNAKE_RIGHT] = 0, [SNAKE_DOWN] = 1, [SNAKE_LEFT] = 0
-};
-
 static const snake_t *_snake(const ui_t *ui, unsigned player)
 {
     return &ui->session.match.players[player];
@@ -76,8 +69,8 @@ void ui_snake_position(const ui_t *ui, unsigned player, int *x, int *y)
     snake_dir_t back = snake_trail(snake, 0);
     int distance = ART_CELL - _progress(ui, player);
 
-    *x = ui_cell_x(snake->head) + ART_CELL / 2 + ui_dir_x[back] * distance;
-    *y = ui_cell_y(snake->head) + ART_CELL / 2 + ui_dir_y[back] * distance;
+    *x = ui_cell_x(snake->head) + ART_CELL / 2 + snake_dir_x[back] * distance;
+    *y = ui_cell_y(snake->head) + ART_CELL / 2 + snake_dir_y[back] * distance;
 }
 
 void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, bool shadow)
@@ -103,8 +96,8 @@ void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, bool sha
         tube.start = tail - start;
         tube.end = head - start;
         ui_tube(ctx, x, y, &tube);
-        x += ui_dir_x[tube.from] * ART_CELL;
-        y += ui_dir_y[tube.from] * ART_CELL;
+        x += snake_dir_x[tube.from] * ART_CELL;
+        y += snake_dir_y[tube.from] * ART_CELL;
         tube.to = snake_opposite(tube.from);
     }
 }
@@ -177,8 +170,8 @@ static void _frame_head(const ui_t *ui, unsigned player)
     if (alive && (dir != SNAKE_UP) && (((ui->now / 256 + player * 3) % 11) == 0)) {
         tongue = &art_tongue[dir & 1];
     }
-    ui_actor_frame(ui, &_last[player].tongue, tongue, x + ui_dir_x[dir] * 14,
-                   y + ui_dir_y[dir] * 10 + 3, 0, mirror);
+    ui_actor_frame(ui, &_last[player].tongue, tongue, x + snake_dir_x[dir] * 14,
+                   y + snake_dir_y[dir] * 10 + 3, 0, mirror);
     ui_actor_frame(ui, &_last[player].head, head, x, y,
                    (head == &art_back[player]) ? 0 : player, mirror);
 }
@@ -240,8 +233,8 @@ static void _frame_body(const ui_t *ui, unsigned player)
             }
             _lv_area_join(&tail, &tail, &part);
         }
-        x += ui_dir_x[from] * ART_CELL;
-        y += ui_dir_y[from] * ART_CELL;
+        x += snake_dir_x[from] * ART_CELL;
+        y += snake_dir_y[from] * ART_CELL;
         to = snake_opposite(from);
     }
     ui_dirty_move(ui, &_last[player].neck, &neck);
