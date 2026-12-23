@@ -12,8 +12,8 @@ The board vibrates at the start, for each fruit, and when your snake crashes.
 
 The title 二マゴッチ is "Twomagotchi" in Japanese, with the kanji for 2.
 
-The game does not use the network yet. The device is always the host, and bots
-take the places of the other players.
+The game does not use the network yet. All matches run on this device, also those
+that you join. Bots take the places of the other players.
 
 | Action                     | Button                | Shell                                                 |
 |----------------------------|-----------------------|-------------------------------------------------------|
@@ -41,29 +41,38 @@ guest shows the same picture as the host.
 
 ## Work on the graphics
 
-The simulator needs SDL2. The scripts need Python 3 with Pillow and NumPy.
+You can change and test the graphics without the board. The simulator needs SDL2.
+The scripts need Python 3 with Pillow and NumPy. The unit tests also need pexpect.
 
 ```sh
-make -C sim play    # open a window: arrow keys, Enter, Escape
-make -C sim shots   # save pictures of all scenes to sim/shots/
-make -C sim art     # draw the graphics again after a change in snake_ui/art/
+git submodule update --init     # get RIOT, only necessary once
+make -C sim play                # open a window: arrow keys, Enter, Escape
+make -C sim shots               # save pictures of all scenes to sim/shots/
+make -C sim art                 # draw the graphics again after a change
+make -C tests/snake all test    # run the unit tests for the rules
 ```
 
-`snake_ui/art/sprites.py` draws all sprites. `make art` converts them to
-`snake_ui/art.c`, so the firmware build does not need Python.
+The board has 33 ms to draw and send a frame, but the complete display needs
+approximately 280 ms. Thus each frame only contains the areas that change.
+`make -C sim shots` prints three types of results:
 
-The SPI bus needs 154 ms to send all pixels of the display. Thus each frame sends
-only the areas that change. `make shots` prints two results for this:
-
-- `stats` shows how long the bus is busy per frame.
+- `stats` estimates how long the board needs per frame. A frame that takes more
+  than 33 ms is late.
 - `check` compares each frame with a frame that is drawn completely. The result
   must be 0 frames with old pixels.
+- `changed` names each picture that is different from the last run.
 
-To run the unit tests, use this command:
+To add a sprite:
 
-```sh
-make -C tests/snake all test
-```
+1. Draw it with a new function in `snake_ui/art/sprites.py`.
+2. Add it to the list `SPRITES` in `snake_ui/art/make_art.py`.
+3. Declare it in `snake_ui/art.h`.
+4. Run `make -C sim art`. The file `sim/shots/art.png` shows all sprites.
+5. Draw it with `ui_sprite()`. If it moves, use `ui_actor_frame()` and
+   `ui_actor_draw()`.
+
+The file `snake_ui/art.c` contains the result, so the firmware build does not need
+Python.
 
 ## Hardware
 
@@ -108,12 +117,18 @@ to start it. Then flash again.
 - Enter `bootloader` in the shell of RIOT.
 - Double-tap the reset button.
 
+For a CoAP-only build without the display (for example on `native`):
+
+```sh
+make BOARD=native USE_DISPLAY=0
+```
+
 ### The display stays white
 
 If the SoftDevice in the flash is damaged, the bootloader still works, but it
 cannot start any firmware. The display stays white, and `lsusb` does not show the
-board. An interrupted update of the SoftDevice causes this. `make flash` does not
-notice it, because it only reads the version number.
+board. An interrupted update of the SoftDevice can cause this. `make flash` does
+not notice it, because it only reads the version number.
 
 1. Double-tap the reset button. The drive `FTHRSNSBOOT` appears.
 2. Copy [`s140_nrf52_6.1.1_softdevice.uf2`][softdevice] to this drive.
@@ -122,12 +137,6 @@ notice it, because it only reads the version number.
 The firmware that you flashed before starts after this.
 
 [softdevice]: https://github.com/adafruit/Adafruit_nRF52_Bootloader/tree/master/lib/softdevice/s140_nrf52_6.1.1
-
-For a CoAP-only build without the display (for example on `native`):
-
-```sh
-make BOARD=native USE_DISPLAY=0
-```
 
 ## CoAP resources
 
@@ -148,4 +157,9 @@ The display polls for the global address and shows it as soon as the router
 advertisement has been processed. The boot log also prints the current
 interface addresses on USB CDC.
 
-`cord_ep register coap://[2001:67c:254:b0b2:affe:4000::1`
+The node registers at the resource directory by itself. To do this by hand, enter
+this command in the shell of RIOT:
+
+```
+cord_ep register coap://[2001:67c:254:b0b2:affe:4000::1]
+```
