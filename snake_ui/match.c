@@ -1,0 +1,386 @@
+/**
+ * @ingroup     snake_ui
+ * @{
+ *
+ * @file
+ * @brief       Match scene: field, fruits, scores and the result
+ *
+ * @}
+ */
+
+#include <limits.h>
+#include <string.h>
+
+#include "container.h"
+#include "fmt.h"
+
+#include "ui.h"
+
+#define BADGE_X(player) (5 + (int)(player) * 78)
+#define BADGE_Y         (4)
+#define BADGE_W         (76)
+#define BADGE_H         (24)
+#define COUNT_Y         (96)
+#define COUNT_STEPS     (5U)        /**< steps per number of the countdown */
+#define GO_MS           (900U)      /**< time to show "Go!" */
+#define RESULT_STEPS    (6U)        /**< steps between the end and the result */
+#define BOARD_X         (58)
+#define BOARD_Y         (52)
+#define BOARD_W         (204)
+#define BOARD_H         (100)
+
+/** What the last frame has shown, to find out what has changed */
+static struct {
+    snake_match_t match;
+    uint32_t fruit_since[SNAKE_FRUITS]; /**< time when a fruit appeared */
+    lv_area_t fruit[SNAKE_FRUITS];
+    lv_area_t count;
+    lv_area_t marker;
+    uint32_t count_since;               /**< time when the number appeared */
+    uint8_t number;                     /**< picture of the countdown, 0xff for none */
+    bool result;                        /**< the result is visible */
+} _last;
+
+static int _joined(const snake_match_t *match)
+{
+    int joined = 0;
+
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        joined += match->players[i].flags & SNAKE_FLAG_JOINED;
+    }
+    return joined;
+}
+
+/* fruits fall from a tree and later jump from time to time */
+static int _fruit_y(const ui_t *ui, unsigned fruit)
+{
+    static const int8_t fall[] = { -26, -20, -12, 0, -5, -7, -5, 0, -2, -2 };
+    static const int8_t jump[] = { -2, -4, -5, -4, -2 };
+    unsigned time = (ui->now - _last.fruit_since[fruit]) / 33;
+
+    if (time < ARRAY_SIZE(fall)) {
+        return fall[time];
+    }
+    time = (time + fruit * 31) % 90;
+    return (time < ARRAY_SIZE(jump)) ? jump[time] : 0;
+}
+
+static int _count_y(const ui_t *ui)
+{
+    static const int8_t fall[] = { -14, -8, -2, 3, 1 };
+    unsigned time = (ui->now - _last.count_since) / 33;
+
+    return COUNT_Y + ((time < ARRAY_SIZE(fall)) ? fall[time] : 0);
+}
+
+static void _marker_position(const ui_t *ui, int *x, int *y)
+{
+    ui_snake_position(ui, ui->session.me, x, y);
+    *y -= 34 + ((ui->now / 260) & 1) * 2;
+}
+
+static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
+{
+    const snake_match_t *match = &ui->session.match;
+    const lv_area_t *clip = ctx->clip_area;
+
+    for (unsigned cell = 0; cell < SNAKE_CELLS; cell++) {
+        int x = ui_cell_x(cell);
+        int y = ui_cell_y(cell);
+
+        if ((x > clip->x2) || (y > clip->y2) || (x + ART_CELL <= clip->x1)
+            || (y + ART_CELL <= clip->y1)) {
+            continue;
+        }
+        ui_sprite(ctx, &art_grass[match->seed % 3], x, y, cell & 1, false);
+        /* every meadow has its own plants */
+        unsigned hash = ((cell * 73 + match->seed * 31) * 2654435761U) >> 24;
+        if (hash < 9) {
+            ui_sprite(ctx, &art_flower[hash % 4], x + 8, y + 8, 0, false);
+        }
+        else if (hash < 26) {
+            ui_sprite(ctx, art_clover, x + 8, y + 8, 0, false);
+        }
+    }
+}
+
+static void _draw_hedge(lv_draw_ctx_t *ctx)
+{
+    ui_box(ctx, 0, 0, UI_WIDTH, UI_FIELD_Y, 0, UI_RGB(0x8fd2f7), LV_OPA_COVER);
+    for (int x = 14; x < UI_WIDTH; x += 58) {
+        ui_sprite(ctx, art_grove, x, UI_FIELD_Y - 14, 0, x & 2);
+    }
+    for (int side = 0; side < 2; side++) {
+        ui_box(ctx, side * (UI_WIDTH - UI_FIELD_X), UI_FIELD_Y, UI_FIELD_X,
+               UI_HEIGHT - UI_FIELD_Y, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
+        ui_box(ctx, 0, side ? UI_HEIGHT - UI_FIELD_X : UI_FIELD_Y - 12, UI_WIDTH,
+               side ? UI_FIELD_X : 12, 0, UI_RGB(0x2b7a42), LV_OPA_COVER);
+    }
+    for (int i = 0; i <= UI_WIDTH / 20; i++) {
+        ui_sprite(ctx, &art_bush[(i % 3) == 1], i * 20, UI_FIELD_Y - 8, 0, i & 1);
+    }
+    for (int i = 0; i <= (int)SNAKE_GRID_H; i++) {
+        int y = UI_FIELD_Y + 4 + i * ART_CELL;
+        ui_sprite(ctx, &art_bush[(i % 4) == 2], -4, y, 0, i & 1);
+        ui_sprite(ctx, &art_bush[(i % 4) == 0], UI_WIDTH + 3, y, 0, i & 1);
+    }
+    for (int i = 0; i <= UI_WIDTH / 20; i++) {
+        ui_sprite(ctx, &art_bush[(i % 4) == 3], i * 20, UI_HEIGHT + 5, 0, i & 1);
+    }
+}
+
+static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
+{
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        const snake_t *snake = &ui->session.match.players[i];
+        bool alive = snake->flags & SNAKE_FLAG_ALIVE;
+        int x = BADGE_X(i);
+        char score[4];
+
+        if (!(snake->flags & SNAKE_FLAG_JOINED)) {
+            continue;
+        }
+        score[fmt_u16_dec(score, snake->score)] = '\0';
+        ui_box(ctx, x, BADGE_Y + 2, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_40);
+        ui_box(ctx, x, BADGE_Y, BADGE_W, BADGE_H, LV_RADIUS_CIRCLE,
+               !alive ? UI_RGB(0xd5dccb) : (i == ui->session.me) ? UI_RGB(0xffd873) : UI_CREAM,
+               LV_OPA_COVER);
+        ui_sprite(ctx, &art_head[alive ? ART_MOOD_AWAKE : ART_MOOD_DIZZY], x + 14, BADGE_Y + 12,
+                  i, false);
+        ui_text_center(ctx, x + 48, BADGE_Y + 5, UI_INK, score);
+    }
+}
+
+static void _draw_result(const ui_t *ui, lv_draw_ctx_t *ctx)
+{
+    const snake_match_t *match = &ui->session.match;
+    int winner = snake_winner(match);
+    int y = BOARD_Y + BOARD_H / 2 - _joined(match) * 19 / 2;
+
+    ui_box(ctx, BOARD_X, BOARD_Y + 4, BOARD_W, BOARD_H, 24, UI_SHADE, LV_OPA_50);
+    ui_box(ctx, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, 24, UI_CREAM, LV_OPA_COVER);
+    ui_sprite(ctx, art_stump, BOARD_X + 52, BOARD_Y + 61, 0, false);
+    if (winner >= 0) {
+        ui_coil_draw(ui, ctx, winner, BOARD_X + 52, BOARD_Y + 65, false);
+    }
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        char score[4];
+
+        if (!(match->players[i].flags & SNAKE_FLAG_JOINED)) {
+            continue;
+        }
+        score[fmt_u16_dec(score, match->players[i].score)] = '\0';
+        if ((int)i == winner) {
+            ui_box(ctx, BOARD_X + 98, y - 1, 92, 18, LV_RADIUS_CIRCLE, UI_RGB(0xffd873),
+                   LV_OPA_COVER);
+        }
+        ui_text(ctx, BOARD_X + 108, y + 1, UI_INK, ui_names[i], UINT_MAX);
+        ui_text(ctx, BOARD_X + 180 - ui_text_width(score), y + 1, UI_INK, score, UINT_MAX);
+        y += 19;
+    }
+    ui_bubble_draw(ui, ctx, "Result");
+}
+
+static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
+{
+    const snake_match_t *match = &ui->session.match;
+    int x, y;
+
+    _draw_field(ui, ctx);
+    _draw_hedge(ctx);
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        ui_snake_shadow(ui, ctx, i);
+    }
+    for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
+        if (match->fruits[i].cell != SNAKE_CELL_NONE) {
+            x = ui_cell_x(match->fruits[i].cell) + ART_CELL / 2;
+            y = ui_cell_y(match->fruits[i].cell) + ART_CELL / 2;
+            ui_sprite(ctx, art_shadow, x, y + 6, 0, false);
+            ui_sprite(ctx, &art_fruit[match->fruits[i].kind], x, y + _fruit_y(ui, i), 0, false);
+        }
+    }
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        ui_snake_body(ui, ctx, i);
+    }
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        ui_snake_head(ui, ctx, i);
+    }
+    ui_effects_draw(ui, ctx);
+    _draw_badges(ui, ctx);
+    if (match->phase == SNAKE_COUNTDOWN) {
+        _marker_position(ui, &x, &y);
+        ui_box(ctx, x - 19, y, 38, 18, LV_RADIUS_CIRCLE, UI_ORANGE, LV_OPA_COVER);
+        ui_text_center(ctx, x, y + 2, UI_WHITE, "You");
+    }
+    if (_last.number != UINT8_MAX) {
+        const art_sprite_t *number = &art_count[_last.number];
+        ui_sprite(ctx, number, (UI_WIDTH - number->width) / 2, _count_y(ui), 0, false);
+    }
+    if (_last.result) {
+        _draw_result(ui, ctx);
+    }
+}
+
+static void _frame_fruits(ui_t *ui)
+{
+    for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
+        const snake_fruit_t *fruit = &ui->session.match.fruits[i];
+        int x = ui_cell_x(fruit->cell) + ART_CELL / 2;
+        int y = ui_cell_y(fruit->cell) + ART_CELL / 2;
+
+        if (fruit->cell != _last.match.fruits[i].cell) {
+            if (ui->session.match.phase == SNAKE_RUNNING) {
+                uint8_t eaten = _last.match.fruits[i].cell;
+                ui_effect(ui, art_spark, ui_cell_x(eaten) + ART_CELL / 2,
+                          ui_cell_y(eaten) + ART_CELL / 2);
+            }
+            _last.fruit_since[i] = ui->now;
+        }
+        if (fruit->cell == SNAKE_CELL_NONE) {
+            ui_dirty_sprite(ui, &_last.fruit[i], NULL, 0, 0);
+            continue;
+        }
+        /* from the top of the fruit to the end of its shadow */
+        lv_area_t area = { .x1 = x - art_fruit->x, .y1 = y + _fruit_y(ui, i) - art_fruit->y,
+                           .x2 = x - art_fruit->x + art_fruit->width - 1, .y2 = y + 9 };
+        if (memcmp(&area, &_last.fruit[i], sizeof(area)) != 0) {
+            ui_dirty_move(ui, &_last.fruit[i], &area);
+        }
+    }
+}
+
+static void _frame_count(ui_t *ui)
+{
+    const snake_match_t *match = &ui->session.match;
+    uint8_t number = UINT8_MAX;
+
+    if (match->phase == SNAKE_COUNTDOWN) {
+        number = (match->timer + COUNT_STEPS - 1) / COUNT_STEPS;
+    }
+    else if ((_last.number != UINT8_MAX)
+             && ((_last.number > 0) || (ui->now - _last.count_since < GO_MS))) {
+        number = 0;
+    }
+    if (number != _last.number) {
+        _last.number = number;
+        _last.count_since = ui->now;
+    }
+    const art_sprite_t *sprite = (number != UINT8_MAX) ? &art_count[number] : NULL;
+    if (!sprite || (_last.count.y1 != _count_y(ui))) {
+        ui_dirty_sprite(ui, &_last.count, sprite,
+                        sprite ? (UI_WIDTH - sprite->width) / 2 : 0, _count_y(ui));
+    }
+}
+
+static void _frame_marker(ui_t *ui)
+{
+    lv_area_t area = _last.marker;
+    int x, y;
+
+    if (ui->session.match.phase == SNAKE_COUNTDOWN) {
+        _marker_position(ui, &x, &y);
+        lv_area_set(&area, x - 19, y, x + 18, y + 17);
+    }
+    else if (_last.match.phase != SNAKE_COUNTDOWN) {
+        return;
+    }
+    if ((area.y1 != _last.marker.y1) || (_last.match.phase != ui->session.match.phase)) {
+        ui_dirty_move(ui, &_last.marker, &area);
+    }
+}
+
+static void _frame_result(ui_t *ui)
+{
+    const snake_match_t *match = &ui->session.match;
+    int winner = snake_winner(match);
+
+    if (_last.result) {
+        if (winner >= 0) {
+            ui_coil_frame(ui, winner, BOARD_X + 52, BOARD_Y + 65);
+        }
+        ui_bubble_frame(ui);
+        return;
+    }
+    if ((match->phase != SNAKE_OVER) || (match->timer < RESULT_STEPS)) {
+        return;
+    }
+    _last.result = true;
+    ui_dirty(ui, BOARD_X, BOARD_Y, BOARD_W, BOARD_H + 4);
+    const char *hint = ui->session.host ? "Press OK to go on." : "";
+    if (_joined(match) == 1) {
+        unsigned score = match->players[ui->session.me].score;
+        ui_say(ui, "You found %u %s. %s", score, (score == 1) ? "fruit" : "fruits", hint);
+    }
+    else if (winner >= 0) {
+        ui_say(ui, "%c%s%c wins the match! %s", UI_PLAYER_CHAR(winner), ui_names[winner],
+               UI_PLAIN_CHAR, hint);
+    }
+    else {
+        ui_say(ui, "It's a draw! %s", hint);
+    }
+}
+
+static void _enter(ui_t *ui)
+{
+    (void)ui;
+    memset(&_last, 0, sizeof(_last));
+    _last.number = UINT8_MAX;
+    ui_snake_reset();
+}
+
+static void _frame(ui_t *ui)
+{
+    const snake_match_t *match = &ui->session.match;
+
+    if (match->phase == SNAKE_LOBBY) {
+        ui_show(ui, &ui_lobby);
+        return;
+    }
+    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+        const snake_t *snake = &match->players[i];
+        const snake_t *before = &_last.match.players[i];
+
+        ui_snake_frame(ui, i);
+        if ((before->flags & SNAKE_FLAG_ALIVE) && !(snake->flags & SNAKE_FLAG_ALIVE)) {
+            ui_effect(ui, art_puff, ui_cell_x(snake->head) + ART_CELL / 2,
+                      ui_cell_y(snake->head) + ART_CELL / 2);
+        }
+        if ((snake->score != before->score)
+            || ((snake->flags ^ before->flags) & SNAKE_FLAG_ALIVE)) {
+            ui_dirty(ui, BADGE_X(i), BADGE_Y, BADGE_W, BADGE_H + 2);
+        }
+    }
+    _frame_fruits(ui);
+    _frame_count(ui);
+    _frame_marker(ui);
+    ui_effects_frame(ui);
+    _frame_result(ui);
+    _last.match = *match;
+}
+
+static void _turn(ui_t *ui)
+{
+    const snake_t *snake = &ui->session.match.players[ui->session.me];
+    unsigned heading = snake_opposite(snake_trail(snake, 0));
+
+    /* clockwise, the second time before the next step counterclockwise */
+    snake_session_turn(&ui->session, (heading + ((snake->dir == heading) ? 1 : 3)) % 4);
+}
+
+static void _key(ui_t *ui, snake_key_t key)
+{
+    if (key <= SNAKE_KEY_LEFT) {
+        snake_session_turn(&ui->session, (snake_dir_t)key);
+    }
+    else if (key == SNAKE_KEY_TURN) {
+        _turn(ui);
+    }
+    else if (_last.result && (key == SNAKE_KEY_OK)) {
+        snake_session_proceed(&ui->session, ui->now);
+    }
+    else if (_last.result && (key == SNAKE_KEY_BACK)) {
+        ui_show(ui, &ui_title);
+    }
+}
+
+const ui_scene_t ui_match = { .enter = _enter, .frame = _frame, .draw = _draw, .key = _key };

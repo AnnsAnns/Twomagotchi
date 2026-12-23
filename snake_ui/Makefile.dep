@@ -1,4 +1,5 @@
 USEMODULE += snake
+USEMODULE += fmt
 
 USEPKG += lvgl
 USEMODULE += lvgl_contrib
