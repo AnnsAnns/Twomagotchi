@@ -20,6 +20,8 @@
 
 const char *const ui_names[SNAKE_PLAYERS_MAX] = { "Ember", "Brook", "Honey", "Plum" };
 
+const lv_area_t ui_nowhere = { .x2 = -1, .y2 = -1 };
+
 static ui_t _ui;
 static uint8_t _key_buf[8];
 static tsrb_t _keys = TSRB_INIT(_key_buf);
@@ -38,35 +40,63 @@ void ui_dirty(const ui_t *ui, int x, int y, int w, int h)
     }
 }
 
+static void _dirty_area(const ui_t *ui, const lv_area_t *area)
+{
+    ui_dirty(ui, area->x1, area->y1, lv_area_get_width(area), lv_area_get_height(area));
+}
+
 void ui_dirty_move(const ui_t *ui, lv_area_t *last, const lv_area_t *area)
 {
-    lv_area_t both = *area;
+    lv_area_t both;
 
-    if (last->x1 < last->x2) {
-        _lv_area_join(&both, area, last);
-        if (lv_area_get_size(&both) > lv_area_get_size(area) + lv_area_get_size(last)) {
-            /* too far away from each other */
-            ui_dirty(ui, last->x1, last->y1, lv_area_get_width(last), lv_area_get_height(last));
-            both = *area;
-        }
+    _lv_area_join(&both, last, area);
+    if (lv_area_get_size(&both) <= lv_area_get_size(last) + lv_area_get_size(area)) {
+        _dirty_area(ui, &both);
     }
-    ui_dirty(ui, both.x1, both.y1, lv_area_get_width(&both), lv_area_get_height(&both));
+    else {
+        /* too far away from each other, or one of them is empty */
+        _dirty_area(ui, last);
+        _dirty_area(ui, area);
+    }
     *last = *area;
 }
 
-void ui_dirty_sprite(const ui_t *ui, lv_area_t *last, const art_sprite_t *sprite, int x, int y)
+static lv_area_t _actor_area(const ui_actor_t *actor)
 {
-    lv_area_t area = *last;
+    const art_sprite_t *sprite = actor->sprite;
+    lv_area_t area = ui_nowhere;
 
     if (sprite) {
-        lv_area_set(&area, x - sprite->x, y - sprite->y, x - sprite->x + sprite->width - 1,
-                    y - sprite->y + sprite->height - 1);
+        int left = actor->mirror ? sprite->width - 1 - sprite->x : sprite->x;
+        lv_area_set(&area, actor->x - left, actor->y - sprite->y,
+                    actor->x - left + sprite->width - 1,
+                    actor->y - sprite->y + sprite->height - 1);
     }
-    if (area.x1 < area.x2) {
-        ui_dirty_move(ui, last, &area);
+    return area;
+}
+
+void ui_actor_frame(const ui_t *ui, ui_actor_t *actor, const art_sprite_t *sprite, int x, int y,
+                    unsigned variant, bool mirror)
+{
+    lv_area_t last = _actor_area(actor);
+
+    if ((actor->sprite == sprite) && (actor->x == x) && (actor->y == y)
+        && (actor->variant == variant) && (actor->mirror == mirror)) {
+        return;
     }
-    if (!sprite) {
-        memset(last, 0, sizeof(*last));
+    actor->sprite = sprite;
+    actor->x = x;
+    actor->y = y;
+    actor->variant = variant;
+    actor->mirror = mirror;
+    lv_area_t area = _actor_area(actor);
+    ui_dirty_move(ui, &last, &area);
+}
+
+void ui_actor_draw(lv_draw_ctx_t *ctx, const ui_actor_t *actor)
+{
+    if (actor->sprite) {
+        ui_sprite(ctx, actor->sprite, actor->x, actor->y, actor->variant, actor->mirror);
     }
 }
 

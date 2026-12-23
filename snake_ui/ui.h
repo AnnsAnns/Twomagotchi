@@ -125,21 +125,48 @@ void ui_key_proceed(ui_t *ui, snake_key_t key);
  */
 void ui_dirty(const ui_t *ui, int x, int y, int w, int h);
 
-/**
- * @brief   Request to draw a sprite and its area of the last frame again
- *
- * @param[in]     ui        user interface
- * @param[in,out] last      area of the last frame, gets updated
- * @param[in]     sprite    sprite, NULL if it is gone
- * @param[in]     x         current position
- * @param[in]     y         current position
- */
-void ui_dirty_sprite(const ui_t *ui, lv_area_t *last, const art_sprite_t *sprite, int x, int y);
+/** @brief An empty area */
+extern const lv_area_t ui_nowhere;
 
 /**
  * @brief   Request to draw an area and the one of the last frame again
+ *
+ * @param[in]     ui        user interface
+ * @param[in,out] last      area of the last frame, gets updated
+ * @param[in]     area      area of this frame
  */
 void ui_dirty_move(const ui_t *ui, lv_area_t *last, const lv_area_t *area);
+
+/** @brief A sprite that moves or changes, as it looks in this frame */
+typedef struct {
+    const art_sprite_t *sprite;     /**< current picture, NULL if it is invisible */
+    int16_t x;                      /**< position */
+    int16_t y;                      /**< position */
+    uint8_t variant;                /**< colors */
+    bool mirror;                    /**< exchange left and right */
+} ui_actor_t;
+
+/**
+ * @brief   Update an actor and request to draw it again if something has changed
+ *
+ * The draw function of a scene must not calculate anything that depends on the
+ * time. It only uses what the frame function has stored in the actors.
+ *
+ * @param[in]     ui        user interface
+ * @param[in,out] actor     actor of the last frame
+ * @param[in]     sprite    new picture, NULL if it is invisible
+ * @param[in]     x         new position
+ * @param[in]     y         new position
+ * @param[in]     variant   new colors
+ * @param[in]     mirror    true to exchange left and right
+ */
+void ui_actor_frame(const ui_t *ui, ui_actor_t *actor, const art_sprite_t *sprite, int x, int y,
+                    unsigned variant, bool mirror);
+
+/**
+ * @brief   Draw an actor
+ */
+void ui_actor_draw(lv_draw_ctx_t *ctx, const ui_actor_t *actor);
 
 /**
  * @brief   Check if some rows of the display are drawn at the moment
@@ -219,7 +246,7 @@ void ui_meadow_frame(const ui_t *ui);
 /**
  * @brief   Draw sky, hills and meadow behind the title and the lobby
  */
-void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
+void ui_meadow_draw(lv_draw_ctx_t *ctx);
 
 /**
  * @brief   Animate a resting snake
@@ -228,22 +255,21 @@ void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
  * @param[in] player    number of the player
  * @param[in] x         center of the snake
  * @param[in] y         ground below the snake
+ * @param[in] talks     move the mouth while the speech bubble types
+ *
+ * @return  height of the center of the head
  */
-void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y);
+int ui_coil_frame(const ui_t *ui, unsigned player, int x, int y, bool talks);
 
 /**
  * @brief   Draw a resting snake
  *
- * @param[in] ui        user interface
  * @param[in] ctx       drawing context
  * @param[in] player    number of the player
  * @param[in] x         center of the snake
  * @param[in] y         ground below the snake
- * @param[in] talks     move the mouth while the speech bubble types
- * @param[in] crown     wear a crown
  */
-void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y,
-                  bool talks, bool crown);
+void ui_coil_draw(lv_draw_ctx_t *ctx, unsigned player, int x, int y);
 
 /**
  * @brief   Mark the moving parts of a snake on the field
@@ -256,19 +282,14 @@ void ui_snake_frame(const ui_t *ui, unsigned player);
 void ui_snake_reset(void);
 
 /**
- * @brief   Draw the shadow of a snake on the field
+ * @brief   Draw the body of a snake on the field, or only its shadow
  */
-void ui_snake_shadow(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
-
-/**
- * @brief   Draw the body of a snake on the field
- */
-void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+void ui_snake_body(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, bool shadow);
 
 /**
  * @brief   Draw the head of a snake on the field
  */
-void ui_snake_head(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
+void ui_snake_head(lv_draw_ctx_t *ctx, unsigned player);
 
 /** @brief Steps to the neighbor in each direction, see @ref snake_dir_t */
 extern const int8_t ui_dir_x[4];

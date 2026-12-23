@@ -42,23 +42,15 @@ static const thing_t _standing[] = {
     { &art_flower[1], 14, 152 }, { &art_flower[2], 306, 156 },
 };
 
-/* the things come back after they have left the display */
-static int _drift_x(const ui_t *ui, const thing_t *thing)
-{
-    return (int)((ui->now / DRIFT_MS + thing->x) % (UI_WIDTH + 60)) - 30;
-}
+static ui_actor_t _actors[ARRAY_SIZE(_drifting)];
 
 void ui_meadow_frame(const ui_t *ui)
 {
-    static lv_area_t last[ARRAY_SIZE(_drifting)];
-
     for (unsigned i = 0; i < ARRAY_SIZE(_drifting); i++) {
-        const thing_t *thing = &_drifting[i];
-        int x = _drift_x(ui, thing);
+        /* the things come back after they have left the display */
+        int x = (ui->now / DRIFT_MS + _drifting[i].x) % (UI_WIDTH + 60);
 
-        if (x - thing->sprite->x != last[i].x1) {
-            ui_dirty_sprite(ui, &last[i], thing->sprite, x, thing->y);
-        }
+        ui_actor_frame(ui, &_actors[i], _drifting[i].sprite, x - 30, _drifting[i].y, 0, false);
     }
 }
 
@@ -88,7 +80,7 @@ static void _draw_ground(lv_draw_ctx_t *ctx, int y)
     }
 }
 
-void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx)
+void ui_meadow_draw(lv_draw_ctx_t *ctx)
 {
     const lv_area_t *clip = ctx->clip_area;
 
@@ -97,8 +89,8 @@ void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx)
                       lv_color_mix(_sky_bottom, _sky_top, LV_MIN(y * 255 / HORIZON, 255)),
                       lv_area_get_width(clip));
     }
-    for (unsigned i = 0; i < ARRAY_SIZE(_drifting); i++) {
-        ui_sprite(ctx, _drifting[i].sprite, _drift_x(ui, &_drifting[i]), _drifting[i].y, 0, false);
+    for (unsigned i = 0; i < ARRAY_SIZE(_actors); i++) {
+        ui_actor_draw(ctx, &_actors[i]);
     }
     for (int x = 18; x < UI_WIDTH; x += 57) {
         int dx = x - UI_WIDTH / 2;

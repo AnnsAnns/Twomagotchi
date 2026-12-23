@@ -37,19 +37,20 @@
 #define HINT_W          (90)
 #define RESULT_STEPS    (6U)        /**< steps between the end and the result */
 
-/** What the last frame has shown, to find out what has changed */
+/** What the last frame has shown */
 static struct {
     snake_match_t match;
-    BITFIELD(trampled, SNAKE_CELLS);    /**< cells without plants */
-    uint32_t fruit_since[SNAKE_FRUITS]; /**< time when a fruit appeared */
-    lv_area_t fruit[SNAKE_FRUITS];
-    lv_area_t count;
-    lv_area_t marker;
+    uint32_t fruit_since[SNAKE_FRUITS]; /**< times when the fruits appeared */
+    ui_actor_t fruit[SNAKE_FRUITS];
+    ui_actor_t shadow[SNAKE_FRUITS];
+    ui_actor_t count;
     uint32_t count_since;               /**< time when the number appeared */
     uint32_t crashed;                   /**< time when the own snake has crashed */
     const char *mark;                   /**< text at the own snake, NULL for none */
+    lv_area_t marker;                   /**< area of this text */
+    bool below;                         /**< the text is below the own snake */
     bool hint;                          /**< tells that the player can go on */
-    uint8_t number;                     /**< picture of the countdown, 0xff for none */
+    BITFIELD(trampled, SNAKE_CELLS);    /**< cells without plants */
 } _last;
 
 /* fruits fall from a tree and later jump from time to time */
@@ -66,15 +67,6 @@ static int _fruit_y(const ui_t *ui, unsigned fruit)
     return (time < ARRAY_SIZE(jump)) ? jump[time] : 0;
 }
 
-static int _count_y(const ui_t *ui)
-{
-    static const int8_t fall[] = { -14, -8, -2, 3, 1 };
-    unsigned time = (ui->now - _last.count_since) / 33;
-
-    /* "Go!" does not fall: all snakes start to move in the same frame */
-    return COUNT_Y + (((time < ARRAY_SIZE(fall)) && (_last.number > 0)) ? fall[time] : 0);
-}
-
 /* the badges of all players are in the center */
 static int _badge_x(const ui_t *ui, unsigned player)
 {
@@ -86,22 +78,6 @@ static int _badge_x(const ui_t *ui, unsigned player)
 static bool _alive(const snake_match_t *match, unsigned player)
 {
     return match->players[player].flags & SNAKE_FLAG_ALIVE;
-}
-
-/* center and upper border of the marker, returns true if it is below the head to
- * keep the badges visible */
-static bool _marker_position(const ui_t *ui, int *x, int *y)
-{
-    int bounce = ((ui->now / 260) & 1) * 2;
-
-    ui_snake_position(ui, ui->session.me, x, y);
-    *x = LV_CLAMP(MARKER_W / 2, *x, UI_WIDTH - MARKER_W / 2);
-    if (*y < BADGE_Y + BADGE_H + 34) {
-        *y += 14 - bounce;
-        return true;
-    }
-    *y -= 34 - bounce;
-    return false;
 }
 
 static void _draw_field(const ui_t *ui, lv_draw_ctx_t *ctx)
@@ -197,107 +173,93 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
 
 static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 {
-    const snake_match_t *match = &ui->session.match;
-    int x, y;
-
     _draw_field(ui, ctx);
     _draw_hedge(ctx);
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        ui_snake_shadow(ui, ctx, i);
+        ui_snake_body(ui, ctx, i, true);
     }
     for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
-        if (match->fruits[i].cell != SNAKE_CELL_NONE) {
-            x = ui_cell_x(match->fruits[i].cell) + ART_CELL / 2;
-            y = ui_cell_y(match->fruits[i].cell) + ART_CELL / 2;
-            ui_sprite(ctx, art_shadow, x, y + 6, 0, false);
-            ui_sprite(ctx, &art_fruit[match->fruits[i].kind], x, y + _fruit_y(ui, i), 0, false);
-        }
+        ui_actor_draw(ctx, &_last.shadow[i]);
+        ui_actor_draw(ctx, &_last.fruit[i]);
     }
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        ui_snake_body(ui, ctx, i);
+        ui_snake_body(ui, ctx, i, false);
     }
     ui_effects_draw(ctx, art_spark);
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        ui_snake_head(ui, ctx, i);
+        ui_snake_head(ctx, i);
     }
     ui_effects_draw(ctx, art_puff);
     _draw_badges(ui, ctx);
     if (_last.mark) {
-        bool below = _marker_position(ui, &x, &y);
+        int x = _last.marker.x1 + MARKER_W / 2;
 
-        ui_tag(ctx, x, y, MARKER_W, UI_YELLOW, below);
-        ui_text_center(ctx, x, y + (below ? 6 : 2), UI_INK, _last.mark);
+        ui_tag(ctx, x, _last.marker.y1, MARKER_W, UI_YELLOW, _last.below);
+        ui_text_center(ctx, x, _last.marker.y1 + (_last.below ? 6 : 2), UI_INK, _last.mark);
     }
     if (_last.hint) {
         ui_box(ctx, (UI_WIDTH - HINT_W) / 2, HINT_Y, HINT_W, 20, LV_RADIUS_CIRCLE, UI_YELLOW,
                LV_OPA_COVER);
         ui_text_center(ctx, UI_WIDTH / 2, HINT_Y + 3, UI_INK, "OK: go on");
     }
-    if (_last.number != UINT8_MAX) {
-        const art_sprite_t *number = &art_count[_last.number];
-        ui_sprite(ctx, number, (UI_WIDTH - number->width) / 2, _count_y(ui), 0, false);
-    }
+    ui_actor_draw(ctx, &_last.count);
 }
 
 static void _frame_fruits(ui_t *ui)
 {
     for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
         const snake_fruit_t *fruit = &ui->session.match.fruits[i];
+        uint8_t eaten = _last.match.fruits[i].cell;
+        bool visible = fruit->cell != SNAKE_CELL_NONE;
         int x = ui_cell_x(fruit->cell) + ART_CELL / 2;
         int y = ui_cell_y(fruit->cell) + ART_CELL / 2;
 
-        if (fruit->cell != _last.match.fruits[i].cell) {
+        if (fruit->cell != eaten) {
             if (ui->session.match.phase == SNAKE_RUNNING) {
-                uint8_t eaten = _last.match.fruits[i].cell;
                 ui_effect(ui, art_spark, ui_cell_x(eaten) + ART_CELL / 2,
                           ui_cell_y(eaten) + ART_CELL / 2);
             }
             _last.fruit_since[i] = ui->now;
         }
-        if (fruit->cell == SNAKE_CELL_NONE) {
-            ui_dirty_sprite(ui, &_last.fruit[i], NULL, 0, 0);
-            continue;
-        }
-        /* from the top of the fruit to the end of its shadow */
-        lv_area_t area = { .x1 = x - art_fruit->x, .y1 = y + _fruit_y(ui, i) - art_fruit->y,
-                           .x2 = x - art_fruit->x + art_fruit->width - 1, .y2 = y + 9 };
-        if (memcmp(&area, &_last.fruit[i], sizeof(area)) != 0) {
-            ui_dirty_move(ui, &_last.fruit[i], &area);
-        }
+        ui_actor_frame(ui, &_last.shadow[i], visible ? art_shadow : NULL, x, y + 6, 0, false);
+        ui_actor_frame(ui, &_last.fruit[i], visible ? &art_fruit[fruit->kind] : NULL,
+                       x, y + _fruit_y(ui, i), 0, false);
     }
 }
 
 static void _frame_count(ui_t *ui)
 {
-    const snake_match_t *match = &ui->session.match;
-    uint8_t number = UINT8_MAX;
+    static const int8_t fall[] = { -14, -8, -2, 3, 1 };
+    const art_sprite_t *go = &art_count[0];
+    const art_sprite_t *before = _last.count.sprite;
+    const art_sprite_t *number = NULL;
+    int y = COUNT_Y;
 
-    if (match->phase == SNAKE_COUNTDOWN) {
-        number = (match->timer + COUNT_STEPS - 1) / COUNT_STEPS;
+    if (ui->session.match.phase == SNAKE_COUNTDOWN) {
+        number = &art_count[(ui->session.match.timer + COUNT_STEPS - 1) / COUNT_STEPS];
     }
-    else if ((_last.number != UINT8_MAX)
-             && ((_last.number > 0) || (ui->now - _last.count_since < GO_MS))) {
-        number = 0;
+    else if (before && ((before != go) || (ui->now - _last.count_since < GO_MS))) {
+        number = go;
     }
-    bool changed = number != _last.number;
-    if (changed) {
-        _last.number = number;
+    if (number != before) {
         _last.count_since = ui->now;
     }
-    const art_sprite_t *sprite = (number != UINT8_MAX) ? &art_count[number] : NULL;
-    if (!sprite || changed || (_last.count.y1 != _count_y(ui))) {
-        ui_dirty_sprite(ui, &_last.count, sprite,
-                        sprite ? (UI_WIDTH - sprite->width) / 2 : 0, _count_y(ui));
+    unsigned time = (ui->now - _last.count_since) / 33;
+    /* "Go!" does not fall: all snakes start to move in the same frame */
+    if ((number != go) && (time < ARRAY_SIZE(fall))) {
+        y += fall[time];
     }
+    ui_actor_frame(ui, &_last.count, number, number ? (UI_WIDTH - number->width) / 2 : 0, y,
+                   0, false);
 }
 
 /* show the own snake during the countdown, and later where it has crashed */
 static void _frame_marker(ui_t *ui)
 {
     const snake_match_t *match = &ui->session.match;
+    lv_area_t marker = ui_nowhere;
     const char *mark = NULL;
     bool hint = false;
-    int x, y;
 
     if (match->phase == SNAKE_COUNTDOWN) {
         mark = "You";
@@ -311,17 +273,19 @@ static void _frame_marker(ui_t *ui)
             hint = snake_session_can_proceed(&ui->session);
         }
     }
-
     if (mark) {
-        _marker_position(ui, &x, &y);
-        lv_area_t area = { .x1 = x - MARKER_W / 2, .y1 = y,
-                           .x2 = x + MARKER_W / 2 - 1, .y2 = y + UI_TAG_H - 1 };
-        if ((mark != _last.mark) || (area.y1 != _last.marker.y1)) {
-            ui_dirty_move(ui, &_last.marker, &area);
-        }
+        int bounce = ((ui->now / 260) & 1) * 2;
+        int x, y;
+
+        ui_snake_position(ui, ui->session.me, &x, &y);
+        x = LV_CLAMP(0, x - MARKER_W / 2, UI_WIDTH - MARKER_W);
+        /* above the head, but never on top of the badges */
+        _last.below = y < BADGE_Y + BADGE_H + 34;
+        y += _last.below ? 14 - bounce : bounce - 34;
+        lv_area_set(&marker, x, y, x + MARKER_W - 1, y + UI_TAG_H - 1);
     }
-    else {
-        ui_dirty_sprite(ui, &_last.marker, NULL, 0, 0);
+    if ((mark != _last.mark) || !_lv_area_is_equal(&marker, &_last.marker)) {
+        ui_dirty_move(ui, &_last.marker, &marker);
     }
     if (hint != _last.hint) {
         ui_dirty(ui, (UI_WIDTH - HINT_W) / 2, HINT_Y, HINT_W, 20);
@@ -352,7 +316,7 @@ static void _enter(ui_t *ui)
     ui->played = true;
     memset(&_last, 0, sizeof(_last));
     snake_mark(&ui->session.match, _last.trampled);
-    _last.number = UINT8_MAX;
+    _last.marker = ui_nowhere;
     ui_snake_reset();
 }
 

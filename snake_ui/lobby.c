@@ -87,7 +87,7 @@ static void _frame(ui_t *ui)
     ui_effects_frame(ui);
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         if (_places[i].visible) {
-            ui_coil_frame(ui, i, PLACE_X(i), PLACE_Y + 4);
+            ui_coil_frame(ui, i, PLACE_X(i), PLACE_Y + 4, i == 0);
         }
     }
 }
@@ -96,7 +96,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 {
     char title[32];
 
-    ui_meadow_draw(ui, ctx);
+    ui_meadow_draw(ctx);
     ui_sprite(ctx, art_house, UI_WIDTH / 2, 104, 0, false);
     if (ui_rows_visible(ctx, UI_BANNER_Y, UI_BANNER_H)) {
         snprintf(title, sizeof(title), "%s's meadow   %u/%u", ui_names[0],
@@ -109,7 +109,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         ui_sprite(ctx, art_stump, PLACE_X(i), PLACE_Y, 0, false);
         if (_places[i].visible) {
-            ui_coil_draw(ui, ctx, i, PLACE_X(i), PLACE_Y + 4, i == 0, false);
+            ui_coil_draw(ctx, i, PLACE_X(i), PLACE_Y + 4);
             ui_tag(ctx, PLACE_X(i), NAME_Y, NAME_W,
                    (i == ui->session.me) ? UI_YELLOW : UI_CREAM, false);
             ui_text_center(ctx, PLACE_X(i), NAME_Y + 2, ui_colors[i], ui_names[i]);

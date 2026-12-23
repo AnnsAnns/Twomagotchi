@@ -66,7 +66,8 @@ SCRIPTS = {
         seed 4; run 300; snake down; snake ok; run 8500; check 14000
     """,
     "check_solo": """
-        seed 5; run 300; snake ok; run 600; snake ok; check 10400; snake ok; check 1400
+        seed 5; run 300; snake ok; run 600; snake ok; check 900; snake down; check 9500
+        snake ok; check 1400
     """,
     # a guest that misses messages of the host, and a lobby that nobody can see
     "check_loss": """
