@@ -65,7 +65,7 @@ static void _frame(ui_t *ui)
 static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 {
     ui_meadow_draw(ctx);
-    ui_sprite(ctx, art_house, 62, 136, 0, false);
+    ui_sprite(ctx, art_house, 58, 136, 0, false);
     ui_address(ui, ctx, 3);
     for (unsigned i = 0; i < ART_LOGO_LEN; i++) {
         ui_actor_draw(ctx, &_logo[i]);
