@@ -151,8 +151,18 @@ class Canvas:
         """Darken the side that points to (dx, dy), as if it were round"""
         a = Image.fromarray((self.px[..., 3] * 255).astype("uint8"))
         a = np.asarray(a.filter(ImageFilter.GaussianBlur(blur * S))) / 255
-        a = np.roll(np.roll(a, int(-dx * S), 1), int(-dy * S), 0)
+        dx, dy = int(dx * S), int(dy * S)
+        # nothing comes back in from the other side of the canvas
+        a = np.pad(a, ((0, dy), (0, dx)))[dy:, dx:]
         return self.paint((slice(None), 1 - a), color, opacity, inside=True)
+
+    def scaled(self, zoom):
+        """The same picture with a different number of pixels"""
+        out = Canvas(round(self.w * zoom), round(self.h * zoom))
+        for i in range(4):
+            channel = Image.fromarray(self.px[..., i].astype("float32"))
+            out.px[..., i] = np.asarray(channel.resize((out.w * S, out.h * S), Image.BILINEAR))
+        return out
 
     def rotated(self, angle):
         img = Image.fromarray((self.px * 255).round().astype("uint8"), "RGBA")

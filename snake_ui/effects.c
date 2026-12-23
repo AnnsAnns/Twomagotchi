@@ -15,6 +15,8 @@
 #include "ui.h"
 
 #define EFFECT_MS   (90U)       /**< time per picture */
+#define BREATH_MS   (600U)      /**< time between two movements of a resting head */
+#define FACE_Y      (25)        /**< height of a resting head above the ground */
 
 static struct {
     const art_sprite_t *pictures;
@@ -92,7 +94,7 @@ void ui_effects_draw(const ui_t *ui, lv_draw_ctx_t *ctx)
 /* breathing: the head slowly moves up and down by one pixel */
 static int _head_y(const ui_t *ui, unsigned player, int y)
 {
-    return y - 32 + ((ui->now / 600 + player) & 1);
+    return y - FACE_Y + ((ui->now / BREATH_MS + player) & 1);
 }
 
 static unsigned _mood(const ui_t *ui, unsigned player, bool talks)
@@ -113,13 +115,13 @@ void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y)
 
     if (state != before[player]) {
         before[player] = state;
-        ui_dirty(ui, x - art_head->x, y - 32 - art_head->y, art_head->width,
-                 art_head->height + 1);
+        ui_dirty(ui, x - art_face->x, y - FACE_Y - art_face->y, art_face->width,
+                 art_face->height + 1);
     }
 }
 
 void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y, bool talks)
 {
     ui_sprite(ctx, &art_coil[player], x, y, 0, false);
-    ui_sprite(ctx, &art_head[_mood(ui, player, talks)], x, _head_y(ui, player, y), player, false);
+    ui_sprite(ctx, &art_face[_mood(ui, player, talks)], x, _head_y(ui, player, y), player, false);
 }

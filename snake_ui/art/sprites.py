@@ -296,8 +296,8 @@ def head(look, mood, p):
         _eye(c, 17.8, 13, mood)
         for x in (5.6, 20.4):
             c.ellipse(x, 17.2, 1.9, 1.25, BLUSH, 0.85, True)
-        for x in (12, 14):
-            c.ellipse(x, 16.4, 0.5, 0.45, p["line"])
+        for x in (11.5, 14.5):
+            c.ellipse(x, 16.5, 0.5, 0.5, p["line"], 0.8)
         if mood == "eat":
             c.ellipse(13, 19.2, 2.7, 2.1, "#7c2333")
             c.ellipse(13, 20.2, 1.6, 0.9, "#ff8f9f")
@@ -320,17 +320,22 @@ def head(look, mood, p):
     return c.outline(0.9, p["line"])
 
 
+def face(mood, p):
+    """Head of a resting snake, larger than on the field"""
+    return head("down", mood, p).scaled(1.5)
+
+
 def coil(player):
     """Body of a resting snake, the head is a separate sprite"""
     p = PLAYERS[player]
-    c = Canvas(50, 40)
-    tail = Canvas(50, 40)
+    c = Canvas(54, 41).ellipse(26, 36, 23, 3.8, "#2c4a22", 0.35, blur=0.3)
+    tail = Canvas(54, 41)
     tail.poly(spline([(38, 30), (44, 31), (48, 27.4), (48.6, 22.6), (46.6, 23), (44.6, 25.6),
                       (40, 24.6)]), p["base"])
     tail.shade(1, 2, p["dark"], 0.6, 1).outline(0.9, p["line"])
     c.put(tail)
     for n, (cx, cy, rx, ry, h) in enumerate(((25, 28, 20.6, 7, 9), (25, 19, 14.6, 5.4, 8))):
-        ring = Canvas(50, 40)
+        ring = Canvas(54, 41)
         ring.blob([(cx - rx, cy), (cx - rx * 0.72, cy - h * 0.62), (cx, cy - h * 0.8),
                    (cx + rx * 0.72, cy - h * 0.62), (cx + rx, cy), (cx + rx * 0.8, cy + h * 0.66),
                    (cx, cy + h), (cx - rx * 0.8, cy + h * 0.66)], p["base"])
