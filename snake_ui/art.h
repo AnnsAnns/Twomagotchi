@@ -40,8 +40,8 @@ enum {
 
 /** @brief 16 colors with opacity */
 typedef struct {
-    lv_color_t color[16];
-    lv_opa_t opa[16];
+    lv_color_t color[16];           /**< colors */
+    lv_opa_t opa[16];               /**< opacity of each color */
 } art_palette_t;
 
 /** @brief A small picture */

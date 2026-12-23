@@ -9,7 +9,7 @@
  * the small areas around the things that move, and there is no frame buffer.
  *
  * All functions except @ref snake_ui_key have to be called from the thread that
- * runs `lv_timer_handler()`.
+ * runs `lv_timer_handler()`, or before this thread starts.
  * @{
  *
  * @file

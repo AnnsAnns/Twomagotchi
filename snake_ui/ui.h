@@ -21,9 +21,11 @@
 extern "C" {
 #endif
 
-#define UI_WIDTH        (320)
-#define UI_HEIGHT       (240)
+#define UI_WIDTH        (320)       /**< width of the display */
+#define UI_HEIGHT       (240)       /**< height of the display */
+/** @brief Left border of the field, the hedge has the same width on three sides */
 #define UI_FIELD_X      ((UI_WIDTH - (int)SNAKE_GRID_W * ART_CELL) / 2)
+/** @brief Upper border of the field */
 #define UI_FIELD_Y      (UI_HEIGHT - UI_FIELD_X - (int)SNAKE_GRID_H * ART_CELL)
 #define UI_LINE         (17)        /**< distance between two lines of text */
 #define UI_TAG_H        (22)        /**< height of a tag with its tip */
@@ -31,20 +33,22 @@ extern "C" {
 #define UI_BANNER_H     (27)        /**< height of a banner with its shadow */
 #define UI_TEXT_MAX     (128U)      /**< size of the text in the speech bubble */
 
-/** @brief Characters that switch the color of a text */
+/** @brief Character that switches to the color of a player within a text */
 #define UI_PLAYER_CHAR(player)  ((char)((player) + 1))
+/** @brief Character that switches back to the normal color of a text */
 #define UI_PLAIN_CHAR           '\x05'
 
 /** @name Colors of the user interface
  * @{
  */
-#define UI_INK          lv_color_hex(0x6b4a2b)
-#define UI_CREAM        lv_color_hex(0xfff6dc)
-#define UI_SHADE        lv_color_hex(0x3f7a3a)
-#define UI_WHITE        lv_color_hex(0xffffff)
-#define UI_YELLOW       lv_color_hex(0xffd873)    /**< the own player, or a selected entry */
+#define UI_INK          lv_color_hex(0x6b4a2b)      /**< text */
+#define UI_CREAM        lv_color_hex(0xfff6dc)      /**< background of text */
+#define UI_SHADE        lv_color_hex(0x3f7a3a)      /**< shadow on the meadow */
+#define UI_WHITE        lv_color_hex(0xffffff)      /**< text on dark colors */
+#define UI_YELLOW       lv_color_hex(0xffd873)      /**< own player, or what is selected */
 /** @} */
 
+/** @brief Forward declaration of a scene, see @ref ui_scene */
 typedef struct ui_scene ui_scene_t;
 
 /** @brief State of the user interface */
@@ -104,6 +108,9 @@ typedef struct {
 
 /**
  * @brief   Show another scene
+ *
+ * It opens from the center of the display. The caller must not mark anything of the
+ * old scene afterwards.
  */
 void ui_show(ui_t *ui, const ui_scene_t *scene);
 
@@ -119,6 +126,12 @@ void ui_key_proceed(ui_t *ui, snake_key_t key);
 
 /**
  * @brief   Request to draw an area again
+ *
+ * @param[in] ui        user interface
+ * @param[in] x         left border
+ * @param[in] y         upper border
+ * @param[in] w         width
+ * @param[in] h         height
  */
 void ui_dirty(const ui_t *ui, int x, int y, int w, int h);
 
@@ -134,9 +147,9 @@ extern const lv_area_t ui_nowhere;
  */
 void ui_dirty_move(const ui_t *ui, lv_area_t *last, const lv_area_t *area);
 
-/** @brief A sprite that moves or changes, as it looks in this frame */
+/** @brief A sprite that moves or changes, see @ref ui_sprite for its members */
 typedef struct {
-    const art_sprite_t *sprite;     /**< current picture, NULL if it is invisible */
+    const art_sprite_t *sprite;     /**< picture in this frame, NULL if it is invisible */
     int16_t x;                      /**< position */
     int16_t y;                      /**< position */
     uint8_t variant;                /**< colors */
@@ -150,7 +163,7 @@ typedef struct {
  * time. It only uses what the frame function has stored in the actors.
  *
  * @param[in]     ui        user interface
- * @param[in,out] actor     actor of the last frame
+ * @param[in,out] actor     actor as in the last frame
  * @param[in]     sprite    new picture, NULL if it is invisible
  * @param[in]     x         new position
  * @param[in]     y         new position
@@ -169,6 +182,12 @@ void ui_actor_draw(lv_draw_ctx_t *ctx, const ui_actor_t *actor);
  * @brief   Check if some rows of the display are drawn at the moment
  *
  * Most areas are small. This check saves the time to prepare what is far away.
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] y         first row
+ * @param[in] h         number of rows
+ *
+ * @return  true if at least one of the rows belongs to the current area
  */
 static inline bool ui_rows_visible(const lv_draw_ctx_t *ctx, int y, int h)
 {
@@ -176,18 +195,35 @@ static inline bool ui_rows_visible(const lv_draw_ctx_t *ctx, int y, int h)
 }
 
 /**
- * @brief   Get a row of the draw buffer, to be indexed with the x coordinate
+ * @brief   Get a row of the draw buffer
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] y         row of the display, inside of the current area
+ *
+ * @return  pointer to be indexed with the x coordinate, inside of the current area
  */
 lv_color_t *ui_row(const lv_draw_ctx_t *ctx, int y);
 
 /**
  * @brief   Draw a sprite
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] sprite    the sprite
+ * @param[in] x         position of the pixel @ref art_sprite_t::x
+ * @param[in] y         position of the pixel @ref art_sprite_t::y
+ * @param[in] variant   number of the palette, for example the player
+ * @param[in] mirror    true to exchange left and right
  */
 void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
                unsigned variant, bool mirror);
 
 /**
  * @brief   Draw one cell of the body of a snake
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] x         left border of the cell
+ * @param[in] y         upper border of the cell
+ * @param[in] tube      how the body goes through the cell
  */
 void ui_tube(lv_draw_ctx_t *ctx, int x, int y, const ui_tube_t *tube);
 
@@ -215,7 +251,14 @@ void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color, bool belo
 void ui_banner(lv_draw_ctx_t *ctx, const char *text, lv_color_t color);
 
 /**
- * @brief   Draw at most @p count characters of a text
+ * @brief   Draw a text that can have several lines and colors
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] x         left border
+ * @param[in] y         upper border
+ * @param[in] color     color, see also @ref UI_PLAYER_CHAR
+ * @param[in] text      text in Latin-1
+ * @param[in] count     draw at most this number of characters
  */
 void ui_text(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text,
              unsigned count);
@@ -231,7 +274,7 @@ void ui_text_center(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const ch
 void ui_address(const ui_t *ui, lv_draw_ctx_t *ctx, int y);
 
 /**
- * @brief   Get the width of the first line of a text
+ * @brief   Get the width of the first line of a text in pixels
  */
 int ui_text_width(const char *text);
 
@@ -290,6 +333,11 @@ void ui_snake_head(lv_draw_ctx_t *ctx, unsigned player);
 
 /**
  * @brief   Get the center of a head on the field
+ *
+ * @param[in]  ui       user interface
+ * @param[in]  player   number of the player
+ * @param[out] x        horizontal position in this frame
+ * @param[out] y        vertical position in this frame
  */
 void ui_snake_position(const ui_t *ui, unsigned player, int *x, int *y);
 
@@ -322,8 +370,14 @@ void ui_effects_frame(const ui_t *ui);
 void ui_effects_draw(lv_draw_ctx_t *ctx, const art_sprite_t *pictures);
 
 /**
- * @brief   Begin to type a text into the speech bubble, use a printf format
+ * @brief   Begin to type a text into the speech bubble
+ *
+ * Long lines are wrapped. What does not fit into the bubble is replaced by "...".
+ *
+ * @param[in] ui        user interface
+ * @param[in] format    printf-style format string, the text has to be in Latin-1
  */
+__attribute__((format(printf, 2, 3)))
 void ui_say(ui_t *ui, const char *format, ...);
 
 /**
