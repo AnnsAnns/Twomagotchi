@@ -55,6 +55,8 @@ void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
                unsigned variant, bool mirror)
 {
     const art_palette_t *palette = &sprite->palettes[variant];
+    unsigned pitch = (sprite->width + 1) / 2;
+    int step = mirror ? -1 : 1;
     lv_area_t area;
 
     x -= mirror ? sprite->width - 1 - sprite->x : sprite->x;
@@ -62,12 +64,14 @@ void ui_sprite(lv_draw_ctx_t *ctx, const art_sprite_t *sprite, int x, int y,
     if (!_clip(ctx, &area, x, y, sprite->width, sprite->height)) {
         return;
     }
-    for (int row = area.y1; row <= area.y2; row++) {
-        const uint8_t *map = &sprite->map[(row - y) * ((sprite->width + 1) / 2)];
-        lv_color_t *pixels = _row(ctx, row);
+    const uint8_t *map = &sprite->map[(area.y1 - y) * pitch];
+    unsigned first = mirror ? x + sprite->width - 1 - area.x1 : area.x1 - x;
 
-        for (int col = area.x1; col <= area.x2; col++) {
-            unsigned i = mirror ? x + sprite->width - 1 - col : col - x;
+    for (int row = area.y1; row <= area.y2; row++, map += pitch) {
+        lv_color_t *pixels = _row(ctx, row);
+        unsigned i = first;
+
+        for (int col = area.x1; col <= area.x2; col++, i += step) {
             unsigned index = (i & 1) ? map[i / 2] & 0xf : map[i / 2] >> 4;
             _blend(&pixels[col], palette->color[index], palette->opa[index]);
         }
@@ -83,10 +87,17 @@ void ui_tube(lv_draw_ctx_t *ctx, int x, int y, const ui_tube_t *tube)
      * Straight parts begin at the top or at the left. */
     bool flip_x = (tube->from == SNAKE_RIGHT) || (bend && (tube->to == SNAKE_RIGHT));
     bool flip_y = (tube->from == SNAKE_DOWN) || (bend && (tube->to == SNAKE_DOWN));
+    uint8_t half[ART_CELL];     /* half width at each position along the body */
     lv_area_t area;
 
     if (!_clip(ctx, &area, x, y, ART_CELL, ART_CELL)) {
         return;
+    }
+    for (int i = 0; i < ART_CELL; i++) {
+        int tip = i - tube->start;
+
+        half[i] = ((tip < 0) || (i >= tube->end)) ? 0
+                : (tip < (int)ARRAY_SIZE(_taper)) ? _taper[tip] : TUBE_HALF;
     }
     for (int row = area.y1; row <= area.y2; row++) {
         lv_color_t *pixels = _row(ctx, row);
@@ -102,20 +113,15 @@ void ui_tube(lv_draw_ctx_t *ctx, int x, int y, const ui_tube_t *tube)
                 along = art_bend[cy][cx][1];
                 along = vertical ? along : ART_CELL - 1 - along;
             }
-            int tip = along - tube->start;
-            if ((tip < 0) || (along >= tube->end)) {
-                continue;
-            }
-            int half = (tip < (int)ARRAY_SIZE(_taper)) ? _taper[tip] : TUBE_HALF;
             int offset = across - ART_CELL * 8 / 2;
-            int edge = half - abs(offset);
+            int edge = half[along] - abs(offset);
             if (edge <= 0) {
                 continue;
             }
             lv_opa_t opa = MIN(edge * 32, LV_OPA_COVER);
             if (tube->skin) {
                 /* keep the outline, the thin part lacks the middle of the pattern */
-                offset += (offset < 0) ? half - TUBE_HALF : TUBE_HALF - half;
+                offset += (offset < 0) ? half[along] - TUBE_HALF : TUBE_HALF - half[along];
                 _blend(&pixels[col], tube->skin[along][(offset + ART_CELL * 4) / 8], opa);
             }
             else {
