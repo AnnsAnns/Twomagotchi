@@ -1,6 +1,7 @@
 # Runs the user interface of the snake game on the PC.
 #
 #   make play       open a window, steer with the arrow keys, Enter and Escape
+#   make shots      play the scripts in shots.py and save pictures to shots/
 #   make art        draw the graphics again after a change in snake_ui/art/
 
 APPLICATION = snake_sim
@@ -25,10 +26,13 @@ QUIET ?= 1
 
 include $(RIOTBASE)/Makefile.include
 
-.PHONY: play art
+.PHONY: play shots art
 
 play: all
 	$(ELFFILE)
+
+shots: all
+	./shots.py $(ELFFILE) $(CURDIR)/shots
 
 art:
 	@mkdir -p $(CURDIR)/shots
