@@ -80,6 +80,16 @@ void snake_ui_set_address(const char *text);
  */
 bool snake_ui_vibrates(void);
 
+/**
+ * @brief   Get the visible part of the current scene
+ *
+ * A new scene opens like a curtain. Until then, the last scene is visible on
+ * both sides.
+ *
+ * @return  visible pixels to the left and to the right of the center
+ */
+unsigned snake_ui_visible(void);
+
 #ifdef __cplusplus
 }
 #endif

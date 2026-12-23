@@ -127,6 +127,7 @@ static int _cmd_shot(int argc, char **argv)
  * whole display was drawn again. */
 static int _cmd_check(int argc, char **argv)
 {
+    static lv_color_t before[HEIGHT * WIDTH];
     static lv_color_t partial[HEIGHT * WIDTH];
     uint32_t end = _now + ((argc > 1) ? atoi(argv[1]) : 0);
     unsigned wrong = 0;
@@ -134,11 +135,16 @@ static int _cmd_check(int argc, char **argv)
     while ((int32_t)(end - _now) > 0) {
         lv_area_t area = { .x1 = WIDTH, .y1 = HEIGHT, .x2 = -1, .y2 = -1 };
 
+        memcpy(before, _screen, sizeof(before));
         _frame();
         memcpy(partial, _screen, sizeof(partial));
         lv_obj_invalidate(lv_scr_act());
         lv_refr_now(NULL);
         for (int i = 0; i < HEIGHT * WIDTH; i++) {
+            if (abs(2 * (i % WIDTH) + 1 - WIDTH) > 2 * (int)snake_ui_visible()) {
+                /* the new scene must not cover this part of the last one yet */
+                _screen[i] = before[i];
+            }
             if (partial[i].full != _screen[i].full) {
                 area.x1 = LV_MIN(area.x1, i % WIDTH);
                 area.x2 = LV_MAX(area.x2, i % WIDTH);

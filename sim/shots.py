@@ -55,24 +55,23 @@ SCRIPTS = {
     """,
     # the pictures of all frames have to be the same as if they were drawn completely
     "check_menus": """
-        run 300; check 4000; snake down; check 300; snake up; snake ok; run 400; check 7000
+        run 300; check 4000; snake down; check 300; snake up; snake ok; check 7400
     """,
     "check_match": """
-        seed 3; run 300; snake ok; run 6400; snake ok; run 400; check 16000
+        seed 3; run 300; snake ok; run 6400; snake ok; check 16400
     """,
     "check_guest": """
         seed 4; run 300; snake down; snake ok; run 8500; check 14000
     """,
     "check_solo": """
-        seed 5; run 300; snake ok; run 400; snake ok; run 400; check 10000; snake ok; run 400
-        check 1000
+        seed 5; run 300; snake ok; run 400; snake ok; check 10400; snake ok; check 1400
     """,
     # a guest that misses messages of the host, and a lobby that nobody can see
     "check_loss": """
         seed 6; run 300; snake down; snake ok; run 12000; lose 1; check 900; lose 2; check 900
-        lose 1; check 900; lose 5; check 900; lose 20; check 900; lose 200; run 3000
-        snake back; run 400; snake up; snake ok; run 400; snake ok; run 9000; snake ok; snake ok
-        check 2000
+        lose 1; check 900; lose 5; check 900; lose 20; check 900; lose 200; check 3000
+        snake back; check 400; snake up; snake ok; run 400; snake ok; run 9000; snake ok
+        snake ok; check 2000
     """,
 }
 

@@ -200,3 +200,8 @@ bool snake_ui_vibrates(void)
 {
     return lv_tick_elaps(_ui.vibrate_since) < _ui.vibrate_ms;
 }
+
+unsigned snake_ui_visible(void)
+{
+    return _ui.reveal;
+}
