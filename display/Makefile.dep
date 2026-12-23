@@ -1,0 +1,7 @@
+USEMODULE += disp_dev
+USEMODULE += ztimer
+USEMODULE += ztimer_msec
+
+USEPKG += lvgl
+USEMODULE += lvgl_contrib
+USEMODULE += lvgl_widget_label

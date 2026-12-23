@@ -62,15 +62,10 @@ USEMODULE += ztimer
 USEMODULE += ztimer_sec
 
 ifeq (1,$(USE_DISPLAY))
-  DIRS += display
+  EXTERNAL_MODULE_DIRS += $(CURDIR)
   USEMODULE += display
-  INCLUDES += -I$(CURDIR)/inc
-  INCLUDES += -I$(CURDIR)/display/include
-  USEMODULE += disp_dev
   USEMODULE += ili9341
-  USEPKG += lvgl
-  USEMODULE += lvgl_contrib
-  USEMODULE += lvgl_widget_label
+  INCLUDES += -I$(CURDIR)/inc
 endif
 
 # Comment this out to disable code in RIOT that does safety checking
