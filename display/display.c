@@ -1,11 +1,11 @@
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "container.h"
 #include "macros/utils.h"
 #include "mutex.h"
+#include "string_utils.h"
 #include "thread.h"
 #include "ztimer.h"
 
@@ -13,6 +13,7 @@
 
 #include "net/ipv6/addr.h"
 #include "net/netif.h"
+#include "periph/gpio.h"
 
 #include "buttons_params.h"
 #include "display.h"
@@ -34,20 +35,12 @@ static void _update_status(lv_timer_t *timer)
 {
     (void)timer;
 
-    static char text[DISPLAY_STATUS_MAX_LEN];
-    bool pending = false;
-
     mutex_lock(&status_lock);
     if (status_pending) {
-        memcpy(text, status_buf, sizeof(text));
+        snake_ui_say(status_buf);
         status_pending = false;
-        pending = true;
     }
     mutex_unlock(&status_lock);
-
-    if (pending) {
-        snake_ui_say(text);
-    }
 }
 
 static void _update_ipv6(lv_timer_t *timer)
@@ -136,8 +129,7 @@ void display_start(void)
 void display_set_status(const char *text)
 {
     mutex_lock(&status_lock);
-    strncpy(status_buf, text, sizeof(status_buf) - 1);
-    status_buf[sizeof(status_buf) - 1] = '\0';
+    strscpy(status_buf, text, sizeof(status_buf));
     status_pending = true;
     mutex_unlock(&status_lock);
 }

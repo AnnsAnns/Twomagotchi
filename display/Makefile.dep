@@ -1,5 +1,6 @@
+USEMODULE += ipv6_addr
+USEMODULE += netif
 USEMODULE += snake_ui
-USEMODULE += disp_dev
 USEMODULE += ztimer
 USEMODULE += ztimer_msec
 
