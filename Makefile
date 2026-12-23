@@ -62,6 +62,7 @@ USEMODULE += ztimer
 USEMODULE += ztimer_sec
 
 ifeq (1,$(USE_DISPLAY))
+  # display pulls in the snake game: display -> snake_ui -> snake
   EXTERNAL_MODULE_DIRS += $(CURDIR)
   USEMODULE += display
   USEMODULE += ili9341
