@@ -8,8 +8,10 @@
 
 #include "bitfield.h"
 #include "embUnit.h"
+#include "random.h"
 
 #include "snake.h"
+#include "snake_session.h"
 
 #define CELL(x, y)      ((y) * SNAKE_GRID_W + (x))
 
@@ -36,6 +38,16 @@ static void _run(unsigned players)
     for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
         _match.fruits[i].cell = SNAKE_CELL_NONE;
     }
+}
+
+static unsigned _marked(const uint8_t *cells)
+{
+    unsigned count = 0;
+
+    for (unsigned i = 0; i < SNAKE_CELLS; i++) {
+        count += bf_isset(cells, i);
+    }
+    return count;
 }
 
 static void test_join(void)
@@ -228,6 +240,47 @@ static void test_survivor(void)
     TEST_ASSERT_EQUAL_INT(3, snake_join(&_match));
 }
 
+/* play whole matches and check that the state is valid after each step */
+static void test_bots(void)
+{
+    snake_session_t session;
+    BITFIELD(cells, SNAKE_CELLS);
+
+    for (unsigned seed = 0; seed < 200; seed++) {
+        uint32_t now = 0;
+        unsigned steps = 0;
+
+        random_init(seed);
+        snake_session_join(&session, now);
+        TEST_ASSERT_EQUAL_INT(1, session.me);
+        while (session.match.phase != SNAKE_OVER) {
+            now += 10;
+            if (!snake_session_update(&session, now)) {
+                continue;
+            }
+            const snake_match_t *match = &session.match;
+            unsigned len = 0;
+            for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
+                len += (match->players[i].flags & SNAKE_FLAG_ALIVE)
+                     ? match->players[i].len : 0;
+            }
+            snake_mark(match, cells);
+            TEST_ASSERT_EQUAL_INT(len, _marked(cells));
+            for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
+                if (match->phase != SNAKE_LOBBY) {
+                    TEST_ASSERT(match->fruits[i].cell < SNAKE_CELLS);
+                    TEST_ASSERT(!bf_isset(cells, match->fruits[i].cell));
+                }
+            }
+            TEST_ASSERT(++steps < 5000);
+        }
+        while (session.match.phase != SNAKE_LOBBY) {
+            now += CONFIG_SNAKE_STEP_MS;
+            snake_session_update(&session, now);
+        }
+    }
+}
+
 static Test *tests_snake(void)
 {
     EMB_UNIT_TESTFIXTURES(fixtures) {
@@ -240,6 +293,7 @@ static Test *tests_snake(void)
         new_TestFixture(test_eat),
         new_TestFixture(test_head_on),
         new_TestFixture(test_survivor),
+        new_TestFixture(test_bots),
     };
 
     EMB_UNIT_TESTCALLER(snake_tests, NULL, NULL, fixtures);
