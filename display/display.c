@@ -13,6 +13,7 @@
 #include "net/ipv6/addr.h"
 #include "net/netif.h"
 
+#include "buttons_params.h"
 #include "display.h"
 #include "snake_ui.h"
 
@@ -20,6 +21,7 @@
 #define DISPLAY_STATUS_MS       50
 #define DISPLAY_IPV6_MS         1000
 #define DISPLAY_STATUS_MAX_LEN  128
+#define DISPLAY_HOLD_MS         600
 
 static mutex_t status_lock = MUTEX_INIT;
 static char status_buf[DISPLAY_STATUS_MAX_LEN];
@@ -65,12 +67,41 @@ static void _update_ipv6(lv_timer_t *timer)
     snake_ui_set_address("IPv6: waiting");
 }
 
+/* Called once per frame. This is slow enough to ignore bouncing contacts. */
+static void _poll_buttons(void)
+{
+    static uint16_t pressed_ms[ARRAY_SIZE(buttons_params)];
+
+    for (unsigned i = 0; i < ARRAY_SIZE(buttons_params); i++) {
+        uint8_t key = buttons_params[i].key;
+        uint16_t before = pressed_ms[i];
+
+        if (gpio_read(buttons_params[i].pin)) {
+            pressed_ms[i] = 0;
+            if ((key == SNAKE_KEY_TURN) && before && (before < DISPLAY_HOLD_MS)) {
+                snake_ui_key(SNAKE_KEY_NEXT);
+            }
+            continue;
+        }
+        if (before == 0) {
+            snake_ui_key(key);
+        }
+        if (before < DISPLAY_HOLD_MS) {
+            pressed_ms[i] += CONFIG_SNAKE_UI_FRAME_MS;
+            if ((key == SNAKE_KEY_TURN) && (pressed_ms[i] >= DISPLAY_HOLD_MS)) {
+                snake_ui_key(SNAKE_KEY_OK);
+            }
+        }
+    }
+}
+
 static void *_display_thread(void *arg)
 {
     (void)arg;
     uint32_t wakeup = ztimer_now(ZTIMER_MSEC);
 
     while (1) {
+        _poll_buttons();
         lv_timer_handler();
         ztimer_periodic_wakeup(ZTIMER_MSEC, &wakeup, CONFIG_SNAKE_UI_FRAME_MS);
     }
@@ -84,6 +115,9 @@ void display_start(void)
         return;
     }
 
+    for (unsigned i = 0; i < ARRAY_SIZE(buttons_params); i++) {
+        gpio_init(buttons_params[i].pin, buttons_params[i].mode);
+    }
     snake_ui_init();
     lv_timer_create(_update_status, DISPLAY_STATUS_MS, NULL);
     lv_timer_create(_update_ipv6, DISPLAY_IPV6_MS, NULL);
