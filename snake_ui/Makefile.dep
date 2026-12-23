@@ -1,5 +1,6 @@
 USEMODULE += snake
 USEMODULE += fmt
+USEMODULE += shell
 USEMODULE += tsrb
 
 USEPKG += lvgl
