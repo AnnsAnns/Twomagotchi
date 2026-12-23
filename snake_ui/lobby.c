@@ -61,7 +61,8 @@ static void _frame_place(ui_t *ui, unsigned player)
         ui_effect(ui, art_puff, x - 15, PLACE_Y - 2);
         ui_effect(ui, art_puff, x + 15, PLACE_Y - 2);
         ui_effect(ui, art_puff, x, PLACE_Y - 20);
-        ui_dirty(ui, 0, UI_BANNER_Y, UI_WIDTH, UI_BANNER_H);
+        /* the number of players, all digits have the same width */
+        ui_dirty(ui, UI_WIDTH / 2, UI_BANNER_Y, UI_WIDTH / 4, UI_BANNER_H);
         ui_say(ui, "%c%s%c %s", UI_PLAYER_CHAR(player), ui_names[player], UI_PLAIN_CHAR,
                _places[player].joined ? "is here!" : "has left us.");
     }

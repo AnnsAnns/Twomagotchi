@@ -77,16 +77,31 @@ static void _wrap(char *text)
     }
 }
 
+/* mark the visible part of the text */
+static void _clear(ui_t *ui)
+{
+    int y = _text_y(ui);
+    char *line = ui->text;
+
+    ui->text[ui->typed] = '\0';
+    while (line) {
+        ui_dirty(ui, TEXT_X - 1, y - 2, ui_text_width(line) + 2, UI_LINE + 2);
+        y += UI_LINE;
+        line = strchr(line, '\n');
+        line += (line != NULL);
+    }
+}
+
 void ui_say(ui_t *ui, const char *format, ...)
 {
     va_list args;
 
+    _clear(ui);
     va_start(args, format);
     vsnprintf(ui->text, sizeof(ui->text), format, args);
     va_end(args);
     _wrap(ui->text);
     ui->typed = 0;
-    ui_dirty(ui, BUBBLE_X, TAG_Y, BUBBLE_W, BUBBLE_Y + BUBBLE_H + 3 - TAG_Y);
 }
 
 void ui_bubble_frame(ui_t *ui)
