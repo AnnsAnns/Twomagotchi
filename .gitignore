@@ -14,3 +14,6 @@ compile_commands.json
 
 # Ignore compiled Python files
 __pycache__/
+
+# Ignore pictures of the simulator
+sim/shots/

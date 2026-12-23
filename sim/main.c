@@ -1,0 +1,237 @@
+/**
+ * @file
+ * @brief       Simulator for the user interface of the snake game
+ *
+ * Without a video device (`SDL_VIDEODRIVER=dummy`) the time only advances on
+ * command. The same script always results in the same pictures.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "random.h"
+#include "sdl/sdl.h"
+#include "shell.h"
+#include "ztimer.h"
+
+#include "snake_ui.h"
+
+#define WIDTH           (320)
+#define HEIGHT          (240)
+#define PIXEL_NS        (2000)  /**< the SPI bus transfers 16 bit with 8 MHz */
+#define AREA_NS         (60000) /**< time to set up the transfer of an area */
+
+static uint32_t _now;                       /* current time in milliseconds */
+static lv_color_t _screen[HEIGHT * WIDTH];  /* content of the display */
+static struct {
+    uint32_t frames;
+    uint32_t pixels;
+    uint32_t areas;
+    uint32_t areas_max;                     /* LVGL can only handle LV_INV_BUF_SIZE */
+    uint32_t busy_max;                      /* longest transfer in microseconds */
+    uint32_t busy_time;                     /* time of the longest transfer */
+} _stats;
+
+/* replace the clock of LVGL */
+uint32_t __wrap_lv_tick_get(void)
+{
+    return _now;
+}
+
+uint32_t __wrap_lv_tick_elaps(uint32_t since)
+{
+    return _now - since;
+}
+
+static void _flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels)
+{
+    size_t width = lv_area_get_width(area);
+
+    for (int y = area->y1; y <= area->y2; y++) {
+        memcpy(&_screen[y * WIDTH + area->x1], &pixels[(y - area->y1) * width],
+               width * sizeof(lv_color_t));
+    }
+    _stats.pixels += lv_area_get_size(area);
+    _stats.areas++;
+    sdl_display_flush(driver, area, pixels);
+}
+
+static void _frame(void)
+{
+    uint32_t pixels = _stats.pixels;
+    uint32_t areas = _stats.areas;
+
+    _now += CONFIG_SNAKE_UI_FRAME_MS;
+    lv_timer_handler();
+
+    uint32_t busy = (uint64_t)(_stats.pixels - pixels) * PIXEL_NS / 1000
+                  + (_stats.areas - areas) * AREA_NS / 1000;
+    _stats.frames++;
+    _stats.areas_max = LV_MAX(_stats.areas_max, _stats.areas - areas);
+    if (busy > _stats.busy_max) {
+        _stats.busy_max = busy;
+        _stats.busy_time = _now;
+    }
+}
+
+static int _cmd_run(int argc, char **argv)
+{
+    uint32_t end = _now + ((argc > 1) ? atoi(argv[1]) : 0);
+
+    while ((int32_t)(end - _now) > 0) {
+        _frame();
+    }
+    return 0;
+}
+
+static int _save(const char *path, const lv_color_t *pixels)
+{
+    FILE *file = fopen(path, "wb");
+
+    if (!file) {
+        printf("cannot write %s\n", path);
+        return 1;
+    }
+    fprintf(file, "P6 %d %d 255\n", WIDTH, HEIGHT);
+    for (unsigned i = 0; i < WIDTH * HEIGHT; i++) {
+        lv_color32_t color = { .full = lv_color_to32(pixels[i]) };
+        uint8_t rgb[] = { color.ch.red, color.ch.green, color.ch.blue };
+        fwrite(rgb, sizeof(rgb), 1, file);
+    }
+    return fclose(file);
+}
+
+static int _cmd_shot(int argc, char **argv)
+{
+    return (argc > 1) ? _save(argv[1], _screen) : 1;
+}
+
+/* Each frame only draws what has changed. The result has to be the same as if the
+ * whole display was drawn again. */
+static int _cmd_check(int argc, char **argv)
+{
+    static lv_color_t partial[HEIGHT * WIDTH];
+    uint32_t end = _now + ((argc > 1) ? atoi(argv[1]) : 0);
+    unsigned wrong = 0;
+
+    while ((int32_t)(end - _now) > 0) {
+        lv_area_t area = { .x1 = WIDTH, .y1 = HEIGHT, .x2 = -1, .y2 = -1 };
+
+        _frame();
+        memcpy(partial, _screen, sizeof(partial));
+        lv_obj_invalidate(lv_scr_act());
+        lv_refr_now(NULL);
+        for (int i = 0; i < HEIGHT * WIDTH; i++) {
+            if (partial[i].full != _screen[i].full) {
+                area.x1 = LV_MIN(area.x1, i % WIDTH);
+                area.x2 = LV_MAX(area.x2, i % WIDTH);
+                area.y1 = LV_MIN(area.y1, i / WIDTH);
+                area.y2 = LV_MAX(area.y2, i / WIDTH);
+            }
+        }
+        if ((area.x2 >= 0) && (wrong++ < 5)) {
+            printf("check: old pixels at %lu ms in (%d, %d) to (%d, %d)\n",
+                   (unsigned long)_now, area.x1, area.y1, area.x2, area.y2);
+            if (wrong == 1) {
+                _save("partial.ppm", partial);
+                _save("complete.ppm", _screen);
+            }
+        }
+    }
+    printf("check: %u frames with old pixels\n", wrong);
+    memset(&_stats, 0, sizeof(_stats));
+    return 0;
+}
+
+static int _cmd_stats(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    uint32_t frames = LV_MAX(_stats.frames, 1);
+
+    printf("stats: %lu frames, %lu pixels in %lu (max. %lu) areas per frame, "
+           "bus: %lu us on average, %lu us at most (at %lu ms)\n",
+           (unsigned long)_stats.frames, (unsigned long)(_stats.pixels / frames),
+           (unsigned long)(_stats.areas / frames), (unsigned long)_stats.areas_max,
+           (unsigned long)((_stats.pixels / frames) * PIXEL_NS / 1000
+                           + (_stats.areas / frames) * AREA_NS / 1000),
+           (unsigned long)_stats.busy_max, (unsigned long)_stats.busy_time);
+    memset(&_stats, 0, sizeof(_stats));
+    return 0;
+}
+
+static int _cmd_say(int argc, char **argv)
+{
+    snake_ui_say((argc > 1) ? argv[1] : "");
+    return 0;
+}
+
+static int _cmd_seed(int argc, char **argv)
+{
+    random_init((argc > 1) ? atoi(argv[1]) : 0);
+    return 0;
+}
+
+static const shell_command_t _commands[] = {
+    { "run", "let <ms> milliseconds pass", _cmd_run },
+    { "shot", "save the display to <file.ppm>", _cmd_shot },
+    { "say", "show \"<text>\" in the speech bubble", _cmd_say },
+    { "seed", "set the <number> that all random events depend on", _cmd_seed },
+    { "stats", "print and reset the load of the display bus", _cmd_stats },
+    { "check", "like run, but save partial.ppm and complete.ppm if they differ", _cmd_check },
+    { NULL, NULL, NULL }
+};
+
+/* run in real time and read the keyboard of the PC */
+static void _play(void)
+{
+    uint32_t wakeup = ztimer_now(ZTIMER_MSEC);
+
+    while (1) {
+        lv_indev_data_t data = { 0 };
+
+        sdl_keyboard_read(NULL, &data);
+        if (data.state == LV_INDEV_STATE_PRESSED) {
+            switch (data.key) {
+            case LV_KEY_UP:
+                snake_ui_key(SNAKE_KEY_UP);
+                break;
+            case LV_KEY_RIGHT:
+                snake_ui_key(SNAKE_KEY_RIGHT);
+                break;
+            case LV_KEY_DOWN:
+                snake_ui_key(SNAKE_KEY_DOWN);
+                break;
+            case LV_KEY_LEFT:
+                snake_ui_key(SNAKE_KEY_LEFT);
+                break;
+            case LV_KEY_ENTER:
+                snake_ui_key(SNAKE_KEY_OK);
+                break;
+            case LV_KEY_ESC:
+                snake_ui_key(SNAKE_KEY_BACK);
+                break;
+            }
+        }
+        _frame();
+        ztimer_periodic_wakeup(ZTIMER_MSEC, &wakeup, CONFIG_SNAKE_UI_FRAME_MS);
+    }
+}
+
+int main(void)
+{
+    const char *driver = getenv("SDL_VIDEODRIVER");
+    char line[SHELL_DEFAULT_BUFSIZE];
+
+    lv_disp_get_default()->driver->flush_cb = _flush;
+    if (!driver || strcmp(driver, "dummy")) {
+        snake_ui_init();
+        _play();
+    }
+    random_init(1);
+    snake_ui_init();
+    snake_ui_set_address("2001:67c:254:b0b2:affe:4000:1a2b:3c4d");
+    shell_run(_commands, line, sizeof(line));
+    return 0;
+}
