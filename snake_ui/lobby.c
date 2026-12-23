@@ -112,7 +112,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
             ui_text_center(ctx, PLACE_X(i), NAME_Y + 2, ui_colors[i], ui_names[i]);
         }
     }
-    ui_effects_draw(ui, ctx);
+    ui_effects_draw(ctx, art_puff);
     ui_bubble_draw(ui, ctx, 0, ui->session.host ? "OK: start" : "Hold OK: leave");
 }
 

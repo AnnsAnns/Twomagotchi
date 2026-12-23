@@ -81,13 +81,11 @@ void ui_effects_frame(const ui_t *ui)
     }
 }
 
-void ui_effects_draw(const ui_t *ui, lv_draw_ctx_t *ctx)
+void ui_effects_draw(lv_draw_ctx_t *ctx, const art_sprite_t *pictures)
 {
-    (void)ui;
     for (unsigned i = 0; i < ARRAY_SIZE(_effects); i++) {
-        if (_effects[i].pictures) {
-            ui_sprite(ctx, &_effects[i].pictures[_effects[i].picture], _effects[i].x,
-                      _effects[i].y, 0, false);
+        if (_effects[i].pictures == pictures) {
+            ui_sprite(ctx, &pictures[_effects[i].picture], _effects[i].x, _effects[i].y, 0, false);
         }
     }
 }

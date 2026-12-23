@@ -154,6 +154,10 @@ static const art_sprite_t *_head(const ui_t *ui, unsigned player)
     if (((ui->now / 128 + player * 7) % 24) == 0) {
         return &moods[ART_MOOD_BLINK];
     }
+    /* open the mouth in front of a fruit and close it when the head has arrived */
+    if ((snake->flags & SNAKE_FLAG_GREW) && (_progress(ui, player) < ART_CELL / 2)) {
+        return &moods[ART_MOOD_EAT];
+    }
     for (unsigned i = 0; i < SNAKE_FRUITS; i++) {
         uint8_t fruit = ui->session.match.fruits[i].cell;
         if ((fruit != SNAKE_CELL_NONE) && (fruit == snake_neighbor(snake->head, dir))) {

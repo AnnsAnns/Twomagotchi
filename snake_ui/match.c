@@ -190,10 +190,11 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         ui_snake_body(ui, ctx, i);
     }
+    ui_effects_draw(ctx, art_spark);
     for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
         ui_snake_head(ui, ctx, i);
     }
-    ui_effects_draw(ui, ctx);
+    ui_effects_draw(ctx, art_puff);
     _draw_badges(ui, ctx);
     if (_last.mark) {
         bool below = _marker_position(ui, &x, &y);

@@ -285,9 +285,12 @@ void ui_effects_reset(void);
 void ui_effects_frame(const ui_t *ui);
 
 /**
- * @brief   Draw all effects
+ * @brief   Draw all running effects of one kind
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] pictures  pictures of the effect
  */
-void ui_effects_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
+void ui_effects_draw(lv_draw_ctx_t *ctx, const art_sprite_t *pictures);
 
 /**
  * @brief   Begin to type a text into the speech bubble, use a printf format
