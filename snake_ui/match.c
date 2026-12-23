@@ -28,6 +28,8 @@
 #define COUNT_Y         (96)
 #define COUNT_STEPS     (5U)        /**< steps per number of the countdown */
 #define GO_MS           (900U)      /**< time to show "Go!" */
+#define FALL_MS         (33U)       /**< time per entry of the tables fall and jump */
+#define BOUNCE_MS       (260U)      /**< time between two movements of the marker */
 #define VIBRATE_GO_MS   (200U)      /**< time to vibrate at the start */
 #define VIBRATE_EAT_MS  (80U)       /**< time to vibrate for each fruit */
 #define VIBRATE_OUCH_MS (400U)      /**< time to vibrate after a crash */
@@ -58,7 +60,7 @@ static int _fruit_y(const ui_t *ui, unsigned fruit)
 {
     static const int8_t fall[] = { -26, -20, -12, 0, -5, -7, -5, 0, -2, -2 };
     static const int8_t jump[] = { -2, -4, -5, -4, -2 };
-    unsigned time = (ui->now - _last.fruit_since[fruit]) / 33;
+    unsigned time = (ui->now - _last.fruit_since[fruit]) / FALL_MS;
 
     if (time < ARRAY_SIZE(fall)) {
         return fall[time];
@@ -247,7 +249,7 @@ static void _frame_count(ui_t *ui)
     if (number != before) {
         _last.count_since = ui->now;
     }
-    unsigned time = (ui->now - _last.count_since) / 33;
+    unsigned time = (ui->now - _last.count_since) / FALL_MS;
     /* "Go!" does not fall: all snakes start to move in the same frame */
     if ((number != go) && (time < ARRAY_SIZE(fall))) {
         y += fall[time];
@@ -277,7 +279,7 @@ static void _frame_marker(ui_t *ui)
         }
     }
     if (mark) {
-        int bounce = ((ui->now / 260) & 1) * 2;
+        int bounce = ((ui->now / BOUNCE_MS) & 1) * 2;
         int x, y;
 
         ui_snake_position(ui, ui->session.me, &x, &y);

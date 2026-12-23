@@ -24,6 +24,7 @@
 #define TAIL_TAPER      (12)    /**< length of the thin part of a tail */
 #define FACE_Y          (25)    /**< height of a resting head above the ground */
 #define BREATH_MS       (600U)  /**< time between two movements of a resting head */
+#define BLINK_MS        (130U)  /**< time to close the eyes, or to flick the tongue */
 
 /** Moving parts of the snakes on the field */
 static struct {
@@ -111,6 +112,12 @@ static snake_dir_t _look(const ui_t *ui, unsigned player)
                                                         : snake_opposite(snake_trail(snake, 0));
 }
 
+/* the snakes blink from time to time, but not all at once */
+static bool _blinks(const ui_t *ui, unsigned player)
+{
+    return ((ui->now / BLINK_MS + player * 7) % 25) == 0;
+}
+
 static const art_sprite_t *_picture(const ui_t *ui, unsigned player)
 {
     const snake_t *snake = _snake(ui, player);
@@ -125,7 +132,7 @@ static const art_sprite_t *_picture(const ui_t *ui, unsigned player)
     if (dir == SNAKE_UP) {
         return &art_back[player];
     }
-    if (((ui->now / 128 + player * 7) % 24) == 0) {
+    if (_blinks(ui, player)) {
         return &moods[ART_MOOD_BLINK];
     }
     /* open the mouth in front of a fruit and close it when the head has arrived */
@@ -167,7 +174,7 @@ static void _frame_head(const ui_t *ui, unsigned player)
 
     ui_snake_position(ui, player, &x, &y);
     /* the tongue flicks from time to time, but not when the snake looks away */
-    if (alive && (dir != SNAKE_UP) && (((ui->now / 256 + player * 3) % 11) == 0)) {
+    if (alive && (dir != SNAKE_UP) && ((ui->now / (2 * BLINK_MS) + player * 3) % 11 == 0)) {
         tongue = &art_tongue[dir & 1];
     }
     ui_actor_frame(ui, &_last[player].tongue, tongue, x + snake_dir_x[dir] * 14,
@@ -256,7 +263,7 @@ int ui_coil_frame(const ui_t *ui, unsigned player, int x, int y, bool talks)
     unsigned breath = (ui->now + player * BREATH_MS / SNAKE_PLAYERS_MAX) / BREATH_MS;
     unsigned mood = ART_MOOD_AWAKE;
 
-    if (((ui->now / 130 + player * 7) % 25) == 0) {
+    if (_blinks(ui, player)) {
         mood = ART_MOOD_BLINK;
     }
     else if (talks && ui->text[ui->typed] && ((ui->typed / 3) & 1)) {

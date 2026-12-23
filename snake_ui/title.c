@@ -22,6 +22,9 @@
 #define MENU_W          (146)
 #define ENTRY_H         (24)
 #define MENU_H          (2 * ENTRY_H + 10)
+#define JUMP_MS         (32U)       /**< time per step of a jumping letter */
+#define JUMP_LEN        (14U)       /**< steps until the letter has landed */
+#define CURSOR_MS       (320U)      /**< time between two movements of the cursor */
 
 static const char *const _entries[] = { "Host a match", "Join a match" };
 
@@ -35,9 +38,9 @@ static unsigned _selected;
 /* one letter after the other jumps, more at once would take too long to draw */
 static int _logo_y(const ui_t *ui, unsigned letter)
 {
-    int time = ((ui->now - ui->since) / 32 - letter * 14) % 128;
+    unsigned time = ((ui->now - ui->since) / JUMP_MS - letter * JUMP_LEN) % 128;
 
-    return LOGO_Y - ((time < 14) ? time * (14 - time) / 7 : 0);
+    return LOGO_Y - (int)((time < JUMP_LEN) ? time * (JUMP_LEN - time) / 7 : 0);
 }
 
 static void _enter(ui_t *ui)
@@ -54,7 +57,7 @@ static void _frame(ui_t *ui)
     for (unsigned i = 0; i < ART_LOGO_LEN; i++) {
         ui_actor_frame(ui, &_logo[i], &art_logo[i], _logo_x[i], _logo_y(ui, i), 0, false);
     }
-    ui_actor_frame(ui, &_cursor, art_fruit, MENU_X + 17 + ((ui->now / 320) & 1),
+    ui_actor_frame(ui, &_cursor, art_fruit, MENU_X + 17 + ((ui->now / CURSOR_MS) & 1),
                    MENU_Y + 5 + ENTRY_H / 2 + _selected * ENTRY_H, 0, false);
     ui_coil_frame(ui, 0, SNAKE_X, SNAKE_Y, true);
 }
