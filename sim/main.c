@@ -10,6 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "async_read.h"
+#include "container.h"
 #include "random.h"
 #include "sdl/sdl.h"
 #include "shell.h"
@@ -20,17 +22,20 @@
 
 #define WIDTH           (320)
 #define HEIGHT          (240)
-#define PIXEL_NS        (2000)  /**< the SPI bus transfers 16 bit with 8 MHz */
-#define AREA_NS         (60000) /**< time to set up the transfer of an area */
+#define PIXEL_US        (2)     /**< the SPI bus transfers 16 bit with 8 MHz */
+#define AREA_US         (60)    /**< time to set up the transfer of an area */
 
+static bool _window;                        /* play in a window, or only run scripts */
 static uint32_t _now;                       /* current time in milliseconds */
 static unsigned _lost;                      /* states of the match to skip */
 static lv_color_t _screen[HEIGHT * WIDTH];  /* content of the display */
 static struct {
     uint32_t frames;
+    uint32_t late;                          /* frames with a transfer that takes too long */
     uint32_t pixels;
     uint32_t areas;
     uint32_t areas_max;                     /* LVGL can only handle LV_INV_BUF_SIZE */
+    uint32_t busy;                          /* all transfers in microseconds */
     uint32_t busy_max;                      /* longest transfer in microseconds */
     uint32_t busy_time;                     /* time of the longest transfer */
 } _stats;
@@ -70,7 +75,18 @@ static void _flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pix
     }
     _stats.pixels += lv_area_get_size(area);
     _stats.areas++;
-    sdl_display_flush(driver, area, pixels);
+    if (_window) {
+        sdl_display_flush(driver, area, pixels);
+    }
+    else {
+        lv_disp_flush_ready(driver);
+    }
+}
+
+static void _render_start(lv_disp_drv_t *driver)
+{
+    (void)driver;
+    _stats.areas_max = LV_MAX(_stats.areas_max, lv_disp_get_default()->inv_p);
 }
 
 static void _frame(void)
@@ -81,10 +97,10 @@ static void _frame(void)
     _now += CONFIG_SNAKE_UI_FRAME_MS;
     lv_timer_handler();
 
-    uint32_t busy = (uint64_t)(_stats.pixels - pixels) * PIXEL_NS / 1000
-                  + (_stats.areas - areas) * AREA_NS / 1000;
+    uint32_t busy = (_stats.pixels - pixels) * PIXEL_US + (_stats.areas - areas) * AREA_US;
     _stats.frames++;
-    _stats.areas_max = LV_MAX(_stats.areas_max, _stats.areas - areas);
+    _stats.late += (busy > CONFIG_SNAKE_UI_FRAME_MS * 1000);
+    _stats.busy += busy;
     if (busy > _stats.busy_max) {
         _stats.busy_max = busy;
         _stats.busy_time = _now;
@@ -172,12 +188,11 @@ static int _cmd_stats(int argc, char **argv)
     (void)argv;
     uint32_t frames = LV_MAX(_stats.frames, 1);
 
-    printf("stats: %lu frames, %lu pixels in %lu (max. %lu) areas per frame, "
+    printf("stats: %lu frames, %lu late, %lu pixels in %lu (max. %lu) areas per frame, "
            "bus: %lu us on average, %lu us at most (at %lu ms)\n",
-           (unsigned long)_stats.frames, (unsigned long)(_stats.pixels / frames),
-           (unsigned long)(_stats.areas / frames), (unsigned long)_stats.areas_max,
-           (unsigned long)((_stats.pixels / frames) * PIXEL_NS / 1000
-                           + (_stats.areas / frames) * AREA_NS / 1000),
+           (unsigned long)_stats.frames, (unsigned long)_stats.late,
+           (unsigned long)(_stats.pixels / frames), (unsigned long)(_stats.areas / frames),
+           (unsigned long)_stats.areas_max, (unsigned long)(_stats.busy / frames),
            (unsigned long)_stats.busy_max, (unsigned long)_stats.busy_time);
     memset(&_stats, 0, sizeof(_stats));
     return 0;
@@ -212,40 +227,25 @@ static const shell_command_t _commands[] = {
     { NULL, NULL, NULL }
 };
 
-/* run in real time and read the keyboard of the PC */
-static void _play(void)
+static void _read_keyboard(void)
 {
-    uint32_t wakeup = ztimer_now(ZTIMER_MSEC);
+    static const uint8_t keys[] = {
+        [SNAKE_KEY_UP] = LV_KEY_UP, [SNAKE_KEY_RIGHT] = LV_KEY_RIGHT,
+        [SNAKE_KEY_DOWN] = LV_KEY_DOWN, [SNAKE_KEY_LEFT] = LV_KEY_LEFT,
+        [SNAKE_KEY_OK] = LV_KEY_ENTER, [SNAKE_KEY_BACK] = LV_KEY_ESC,
+    };
+    lv_indev_data_t data;
 
-    while (1) {
-        lv_indev_data_t data = { 0 };
-
+    /* a held key repeats faster than there are frames */
+    do {
+        memset(&data, 0, sizeof(data));
         sdl_keyboard_read(NULL, &data);
-        if (data.state == LV_INDEV_STATE_PRESSED) {
-            switch (data.key) {
-            case LV_KEY_UP:
-                snake_ui_key(SNAKE_KEY_UP);
-                break;
-            case LV_KEY_RIGHT:
-                snake_ui_key(SNAKE_KEY_RIGHT);
-                break;
-            case LV_KEY_DOWN:
-                snake_ui_key(SNAKE_KEY_DOWN);
-                break;
-            case LV_KEY_LEFT:
-                snake_ui_key(SNAKE_KEY_LEFT);
-                break;
-            case LV_KEY_ENTER:
-                snake_ui_key(SNAKE_KEY_OK);
-                break;
-            case LV_KEY_ESC:
-                snake_ui_key(SNAKE_KEY_BACK);
-                break;
+        for (unsigned i = 0; i < ARRAY_SIZE(keys); i++) {
+            if ((data.state == LV_INDEV_STATE_PRESSED) && (data.key == keys[i])) {
+                snake_ui_key((snake_key_t)i);
             }
         }
-        _frame();
-        ztimer_periodic_wakeup(ZTIMER_MSEC, &wakeup, CONFIG_SNAKE_UI_FRAME_MS);
-    }
+    } while (data.continue_reading);
 }
 
 int main(void)
@@ -253,13 +253,24 @@ int main(void)
     const char *driver = getenv("SDL_VIDEODRIVER");
     char line[SHELL_DEFAULT_BUFSIZE];
 
+    /* the process that reads stdin has to end as well if the window is closed */
+    atexit(native_async_read_cleanup);
+    _window = !driver || strcmp(driver, "dummy");
     lv_disp_get_default()->driver->flush_cb = _flush;
-    if (!driver || strcmp(driver, "dummy")) {
-        snake_ui_init();
-        _play();
+    lv_disp_get_default()->driver->render_start_cb = _render_start;
+    if (!_window) {
+        random_init(1);
     }
-    random_init(1);
     snake_ui_init();
+    if (_window) {
+        uint32_t wakeup = ztimer_now(ZTIMER_MSEC);
+
+        while (1) {
+            _read_keyboard();
+            _frame();
+            ztimer_periodic_wakeup(ZTIMER_MSEC, &wakeup, CONFIG_SNAKE_UI_FRAME_MS);
+        }
+    }
     snake_ui_set_address("2001:67c:254:b0b2:affe:4000:1a2b:3c4d");
     shell_run(_commands, line, sizeof(line));
     return 0;

@@ -10,6 +10,7 @@ BOARD ?= native64
 RIOTBASE ?= $(CURDIR)/../RIOT
 
 EXTERNAL_MODULE_DIRS += $(CURDIR)/..
+FEATURES_REQUIRED += arch_native
 USEMODULE += snake_ui
 USEMODULE += shell
 
