@@ -27,10 +27,6 @@
 #define VIBRATE_EAT_MS  (80U)       /**< time to vibrate for each fruit */
 #define VIBRATE_OUCH_MS (400U)      /**< time to vibrate after a crash */
 #define RESULT_STEPS    (6U)        /**< steps between the end and the result */
-#define BOARD_X         (58)
-#define BOARD_Y         (52)
-#define BOARD_W         (204)
-#define BOARD_H         (100)
 
 /** What the last frame has shown, to find out what has changed */
 static struct {
@@ -41,13 +37,7 @@ static struct {
     lv_area_t marker;
     uint32_t count_since;               /**< time when the number appeared */
     uint8_t number;                     /**< picture of the countdown, 0xff for none */
-    bool result;                        /**< the result is visible */
 } _last;
-
-static int _joined(const snake_match_t *match)
-{
-    return snake_count(match, SNAKE_FLAG_JOINED);
-}
 
 /* fruits fall from a tree and later jump from time to time */
 static int _fruit_y(const ui_t *ui, unsigned fruit)
@@ -149,36 +139,6 @@ static void _draw_badges(const ui_t *ui, lv_draw_ctx_t *ctx)
     }
 }
 
-static void _draw_result(const ui_t *ui, lv_draw_ctx_t *ctx)
-{
-    const snake_match_t *match = &ui->session.match;
-    int winner = snake_winner(match);
-    int y = BOARD_Y + BOARD_H / 2 - _joined(match) * 19 / 2;
-
-    ui_box(ctx, BOARD_X, BOARD_Y + 4, BOARD_W, BOARD_H, 24, UI_SHADE, LV_OPA_50);
-    ui_box(ctx, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, 24, UI_CREAM, LV_OPA_COVER);
-    ui_sprite(ctx, art_stump, BOARD_X + 52, BOARD_Y + 61, 0, false);
-    if (winner >= 0) {
-        ui_coil_draw(ui, ctx, winner, BOARD_X + 52, BOARD_Y + 65, false);
-    }
-    for (unsigned i = 0; i < SNAKE_PLAYERS_MAX; i++) {
-        char score[4];
-
-        if (!(match->players[i].flags & SNAKE_FLAG_JOINED)) {
-            continue;
-        }
-        score[fmt_u16_dec(score, match->players[i].score)] = '\0';
-        if ((int)i == winner) {
-            ui_box(ctx, BOARD_X + 98, y - 1, 92, 18, LV_RADIUS_CIRCLE, UI_RGB(0xffd873),
-                   LV_OPA_COVER);
-        }
-        ui_text(ctx, BOARD_X + 108, y + 1, UI_INK, ui_names[i], UINT_MAX);
-        ui_text(ctx, BOARD_X + 180 - ui_text_width(score), y + 1, UI_INK, score, UINT_MAX);
-        y += 19;
-    }
-    ui_bubble_draw(ui, ctx, "Result");
-}
-
 static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 {
     const snake_match_t *match = &ui->session.match;
@@ -213,9 +173,6 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     if (_last.number != UINT8_MAX) {
         const art_sprite_t *number = &art_count[_last.number];
         ui_sprite(ctx, number, (UI_WIDTH - number->width) / 2, _count_y(ui), 0, false);
-    }
-    if (_last.result) {
-        _draw_result(ui, ctx);
     }
 }
 
@@ -287,40 +244,6 @@ static void _frame_marker(ui_t *ui)
     }
 }
 
-static void _frame_result(ui_t *ui)
-{
-    const snake_match_t *match = &ui->session.match;
-    int winner = snake_winner(match);
-
-    if (_last.result) {
-        if (winner >= 0) {
-            ui_coil_frame(ui, winner, BOARD_X + 52, BOARD_Y + 65);
-        }
-        ui_bubble_frame(ui);
-        return;
-    }
-    if ((match->phase != SNAKE_OVER) || (match->timer < RESULT_STEPS)) {
-        return;
-    }
-    _last.result = true;
-    ui_dirty(ui, BOARD_X, BOARD_Y, BOARD_W, BOARD_H + 4);
-    if (winner >= 0) {
-        ui_coil_frame(ui, winner, BOARD_X + 52, BOARD_Y + 65);      /* remember its look */
-    }
-    const char *hint = ui->session.host ? "Press OK to go on." : "";
-    if (_joined(match) == 1) {
-        unsigned score = match->players[ui->session.me].score;
-        ui_say(ui, "You found %u %s. %s", score, (score == 1) ? "fruit" : "fruits", hint);
-    }
-    else if (winner >= 0) {
-        ui_say(ui, "%c%s%c wins the match! %s", UI_PLAYER_CHAR(winner), ui_names[winner],
-               UI_PLAIN_CHAR, hint);
-    }
-    else {
-        ui_say(ui, "It's a draw! %s", hint);
-    }
-}
-
 /* the player can feel what happens to the own snake */
 static void _frame_vibration(ui_t *ui)
 {
@@ -385,17 +308,16 @@ static void _frame(ui_t *ui)
     _frame_marker(ui);
     _frame_vibration(ui);
     ui_effects_frame(ui);
-    _frame_result(ui);
     _last.match = *match;
+    if ((match->phase == SNAKE_OVER) && (match->timer >= RESULT_STEPS)) {
+        ui_show(ui, &ui_result);
+    }
 }
 
 static void _key(ui_t *ui, snake_key_t key)
 {
     if (key <= SNAKE_KEY_LEFT) {
         snake_session_turn(&ui->session, (snake_dir_t)key);
-    }
-    else if (_last.result && (key == SNAKE_KEY_OK)) {
-        snake_session_proceed(&ui->session, ui->now);
     }
 }
 

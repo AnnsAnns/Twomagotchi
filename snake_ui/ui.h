@@ -26,6 +26,8 @@ extern "C" {
 #define UI_FIELD_X      ((UI_WIDTH - (int)SNAKE_GRID_W * ART_CELL) / 2)
 #define UI_FIELD_Y      (UI_HEIGHT - UI_FIELD_X - (int)SNAKE_GRID_H * ART_CELL)
 #define UI_LINE         (17)        /**< distance between two lines of text */
+#define UI_TAG_H        (22)        /**< height of a tag with its tip */
+#define UI_BANNER_Y     (7)         /**< upper border of a banner in the sky */
 #define UI_TEXT_MAX     (128U)      /**< size of the text in the speech bubble */
 
 /** @brief Characters that switch the color of a text */
@@ -43,6 +45,7 @@ extern "C" {
 #define UI_SHADE        UI_RGB(0x3f7a3a)
 #define UI_ORANGE       UI_RGB(0xf7a13a)
 #define UI_WHITE        UI_RGB(0xffffff)
+#define UI_YELLOW       UI_RGB(0xffd873)    /**< the own player, or a selected entry */
 /** @} */
 
 typedef struct ui_scene ui_scene_t;
@@ -72,10 +75,14 @@ struct ui_scene {
 
 extern const ui_scene_t ui_title;   /**< title with the choice to host or to join */
 extern const ui_scene_t ui_lobby;   /**< players come together */
-extern const ui_scene_t ui_match;   /**< the game itself and its result */
+extern const ui_scene_t ui_match;   /**< the game itself */
+extern const ui_scene_t ui_result;  /**< the winner */
 
 /** @brief Names of the players */
 extern const char *const ui_names[SNAKE_PLAYERS_MAX];
+
+/** @brief Colors for the names of the players */
+extern const lv_color_t ui_colors[SNAKE_PLAYERS_MAX];
 
 /** @brief Left border of a cell of the field */
 static inline int ui_cell_x(uint8_t cell)
@@ -147,6 +154,22 @@ void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
             lv_color_t color, lv_opa_t opa);
 
 /**
+ * @brief   Draw a tag with a tip that points down to a snake
+ *
+ * @param[in] ctx       drawing context
+ * @param[in] x         center
+ * @param[in] y         upper border
+ * @param[in] w         width
+ * @param[in] color     color of the background
+ */
+void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color);
+
+/**
+ * @brief   Draw a banner in the sky, @p color is its border
+ */
+void ui_banner(lv_draw_ctx_t *ctx, const char *text, lv_color_t color);
+
+/**
  * @brief   Draw at most @p count characters of a text
  */
 void ui_text(lv_draw_ctx_t *ctx, int x, int y, lv_color_t color, const char *text,
@@ -188,9 +211,18 @@ void ui_meadow_draw(const ui_t *ui, lv_draw_ctx_t *ctx);
 void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y);
 
 /**
- * @brief   Draw a resting snake, it moves its mouth while @p talks is true
+ * @brief   Draw a resting snake
+ *
+ * @param[in] ui        user interface
+ * @param[in] ctx       drawing context
+ * @param[in] player    number of the player
+ * @param[in] x         center of the snake
+ * @param[in] y         ground below the snake
+ * @param[in] talks     move the mouth while the speech bubble types
+ * @param[in] crown     wear a crown
  */
-void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y, bool talks);
+void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y,
+                  bool talks, bool crown);
 
 /**
  * @brief   Mark the moving parts of a snake on the field
@@ -258,9 +290,9 @@ void ui_say(ui_t *ui, const char *format, ...);
 void ui_bubble_frame(ui_t *ui);
 
 /**
- * @brief   Draw the speech bubble
+ * @brief   Draw the speech bubble of a player
  */
-void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, const char *name);
+void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player);
 
 #ifdef __cplusplus
 }

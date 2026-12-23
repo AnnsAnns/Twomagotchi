@@ -82,7 +82,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     for (unsigned i = 0; i < ART_LOGO_LEN; i++) {
         ui_sprite(ctx, &art_logo[i], LOGO_X(i), _logo_y(ui, i), 0, false);
     }
-    ui_coil_draw(ui, ctx, 0, SNAKE_X, SNAKE_Y, true);
+    ui_coil_draw(ui, ctx, 0, SNAKE_X, SNAKE_Y, true, false);
 
     ui_box(ctx, MENU_X, MENU_Y + 3, MENU_W, MENU_H, 20, UI_SHADE, LV_OPA_40);
     ui_box(ctx, MENU_X, MENU_Y, MENU_W, MENU_H, 20, UI_CREAM, LV_OPA_COVER);
@@ -96,7 +96,7 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
     }
     _cursor_position(ui, &x, &y);
     ui_sprite(ctx, art_fruit, x, y, 0, false);
-    ui_bubble_draw(ui, ctx, ui_names[0]);
+    ui_bubble_draw(ui, ctx, 0);
 }
 
 static void _key(ui_t *ui, snake_key_t key)

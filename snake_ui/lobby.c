@@ -61,14 +61,14 @@ static void _draw(ui_t *ui, lv_draw_ctx_t *ctx)
 
         ui_sprite(ctx, art_stump, PLACE_X(i), PLACE_Y, 0, false);
         if (ui->session.match.players[i].flags & SNAKE_FLAG_JOINED) {
-            ui_coil_draw(ui, ctx, i, PLACE_X(i), PLACE_Y + 4, i == 0);
+            ui_coil_draw(ui, ctx, i, PLACE_X(i), PLACE_Y + 4, i == 0, false);
             ui_box(ctx, PLACE_X(i) - 29, PLACE_Y + 17, 58, 18, LV_RADIUS_CIRCLE,
                    me ? UI_ORANGE : UI_CREAM, LV_OPA_COVER);
             ui_text_center(ctx, PLACE_X(i), PLACE_Y + 19, me ? UI_WHITE : UI_INK, ui_names[i]);
         }
     }
     ui_effects_draw(ui, ctx);
-    ui_bubble_draw(ui, ctx, ui_names[0]);
+    ui_bubble_draw(ui, ctx, 0);
 }
 
 static void _key(ui_t *ui, snake_key_t key)

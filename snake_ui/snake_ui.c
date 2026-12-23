@@ -163,7 +163,7 @@ void snake_ui_say(const char *text)
     char latin[UI_TEXT_MAX];
     size_t len = 0;
 
-    if (_ui.scene == &ui_match) {
+    if ((_ui.scene != &ui_title) && (_ui.scene != &ui_lobby)) {
         return;
     }
     /* the text can come from the network: convert UTF-8 to the characters of the font */

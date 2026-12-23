@@ -69,6 +69,8 @@ extern const art_sprite_t art_shadow[];
 extern const art_sprite_t art_fruit[];      /**< SNAKE_FRUIT_KINDS pictures */
 extern const art_sprite_t art_head[];       /**< ART_LOOK_* + ART_MOOD_*, one variant per player */
 extern const art_sprite_t art_face[];       /**< large heads, ART_MOOD_*, one variant per player */
+extern const art_sprite_t art_crown[];
+extern const art_sprite_t art_petal[];      /**< four colors */
 extern const art_sprite_t art_coil[];       /**< bodies of resting snakes, one per player */
 extern const art_sprite_t art_tongue[];     /**< down and side */
 extern const art_sprite_t art_puff[];       /**< effect with ART_EFFECT_LEN pictures */

@@ -325,6 +325,23 @@ def face(mood, p):
     return head("down", mood, p).scaled(1.5)
 
 
+def crown():
+    """For the winner"""
+    c = Canvas(20, 14)
+    c.poly([(3, 11.6), (2, 4), (6.4, 7.4), (10, 2), (13.6, 7.4), (18, 4), (17, 11.6)], "#ffd23f")
+    c.shade(0.6, 2, "#ee9a1c", 0.8, 0.8)
+    for x, y in ((2.2, 3.6), (10, 2), (17.8, 3.6)):
+        c.ellipse(x, y, 1.2, 1.2, "#ffe98e")
+    c.ellipse(10, 9, 1.3, 1.3, "#f2694f")
+    return c.outline(0.9, "#85500f")
+
+
+def petal(color):
+    c = Canvas(8, 7)
+    c.blob([(1, 3), (3, 1), (6.4, 2), (7, 4), (4, 6), (2, 5.4)], color)
+    return c.shade(0.5, 1.2, mix(color, "#8a3a5a", 0.5), 0.6, 0.5)
+
+
 def coil(player):
     """Body of a resting snake, the head is a separate sprite"""
     p = PLAYERS[player]

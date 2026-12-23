@@ -109,13 +109,14 @@ void ui_bubble_frame(ui_t *ui)
     ui->typed++;
 }
 
-void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, const char *name)
+void ui_bubble_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player)
 {
-    int width = ui_text_width(name) + 22;
+    int width = ui_text_width(ui_names[player]) + 22;
 
     ui_box(ctx, BUBBLE_X, BUBBLE_Y + 3, BUBBLE_W, BUBBLE_H, 28, UI_SHADE, LV_OPA_40);
     ui_box(ctx, BUBBLE_X, BUBBLE_Y, BUBBLE_W, BUBBLE_H, 28, UI_CREAM, LV_OPA_COVER);
-    ui_box(ctx, BUBBLE_X + 16, TAG_Y, width, 20, LV_RADIUS_CIRCLE, UI_ORANGE, LV_OPA_COVER);
-    ui_text(ctx, BUBBLE_X + 27, TAG_Y + 3, UI_WHITE, name, UINT_MAX);
+    ui_box(ctx, BUBBLE_X + 16, TAG_Y, width, 20, LV_RADIUS_CIRCLE, ui_colors[player],
+           LV_OPA_COVER);
+    ui_text(ctx, BUBBLE_X + 27, TAG_Y + 3, UI_WHITE, ui_names[player], UINT_MAX);
     ui_text(ctx, TEXT_X, _text_y(ui), UI_INK, ui->text, ui->typed);
 }

@@ -24,8 +24,8 @@
 /** Half width of a body in 1/8 pixel at the tip of the tail */
 static const uint8_t _taper[] = { 14, 23, 28, 32, 35, 38, 41, 43, 45, 47, 49, 51 };
 
-static const lv_color_t _player_colors[SNAKE_PLAYERS_MAX] = {
-    ART_RGB(0xd9483a), ART_RGB(0x2f7fd0), ART_RGB(0xd98a10), ART_RGB(0x8a55c4),
+const lv_color_t ui_colors[SNAKE_PLAYERS_MAX] = {
+    ART_RGB(0xd9483a), ART_RGB(0x2f7fd0), ART_RGB(0xc07408), ART_RGB(0x8a55c4),
 };
 
 /* row of the draw buffer, shifted so that it can be indexed by the column */
@@ -139,6 +139,25 @@ void ui_box(lv_draw_ctx_t *ctx, int x, int y, int w, int h, int radius,
     lv_draw_rect(ctx, &dsc, &area);
 }
 
+void ui_tag(lv_draw_ctx_t *ctx, int x, int y, int w, lv_color_t color)
+{
+    ui_box(ctx, x - w / 2, y, w, UI_TAG_H - 4, LV_RADIUS_CIRCLE, color, LV_OPA_COVER);
+    for (int i = 0; i < 4; i++) {
+        ui_box(ctx, x - 4 + i, y + UI_TAG_H - 4 + i, 8 - 2 * i, 1, 0, color, LV_OPA_COVER);
+    }
+}
+
+void ui_banner(lv_draw_ctx_t *ctx, const char *text, lv_color_t color)
+{
+    int w = ui_text_width(text) + 32;
+    int x = (UI_WIDTH - w) / 2;
+
+    ui_box(ctx, x, UI_BANNER_Y + 3, w, 24, LV_RADIUS_CIRCLE, UI_SHADE, LV_OPA_30);
+    ui_box(ctx, x, UI_BANNER_Y, w, 24, LV_RADIUS_CIRCLE, color, LV_OPA_COVER);
+    ui_box(ctx, x + 2, UI_BANNER_Y + 2, w - 4, 20, LV_RADIUS_CIRCLE, UI_CREAM, LV_OPA_COVER);
+    ui_text_center(ctx, UI_WIDTH / 2, UI_BANNER_Y + 5, UI_INK, text);
+}
+
 /* the texts use Latin-1, so each character is one byte */
 static int _text_width(const lv_font_t *font, const char *text)
 {
@@ -171,7 +190,7 @@ static void _text(lv_draw_ctx_t *ctx, const lv_font_t *font, int x, int y, lv_co
             dsc.color = color;
         }
         else if (c <= SNAKE_PLAYERS_MAX) {
-            dsc.color = _player_colors[c - 1];
+            dsc.color = ui_colors[c - 1];
         }
         else if (c >= ' ') {
             lv_draw_letter(ctx, &dsc, &pos, c);

@@ -42,6 +42,9 @@ SPRITES = [
                               for look in ("down", "side", "up")
                               for mood in (MOODS if look != "up" else MOODS[:1])]),
     ("face", (20, 21), True, [[(art.face, mood, p) for p in P] for mood in MOODS]),
+    ("crown", (10, 12), True, [[(art.crown,)]]),
+    ("petal", (4, 3), True, [[(art.petal, color) for color in (
+        "#ffb7d3", "#ffe07a", "#bfe3ff", "#ffffff")]]),
     ("coil", (25, 34), False, [[(art.coil, i)] for i in range(len(P))]),
     ("tongue", (4, 4), True, [[(art.tongue, look)] for look in ("down", "side")]),
     ("puff", (14, 13), True, [[(art.puff, age)] for age in range(4)]),

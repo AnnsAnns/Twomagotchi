@@ -17,6 +17,7 @@
 #define EFFECT_MS   (90U)       /**< time per picture */
 #define BREATH_MS   (600U)      /**< time between two movements of a resting head */
 #define FACE_Y      (25)        /**< height of a resting head above the ground */
+#define CROWN_Y     (42)        /**< height of a crown above the ground */
 
 static struct {
     const art_sprite_t *pictures;
@@ -115,13 +116,19 @@ void ui_coil_frame(const ui_t *ui, unsigned player, int x, int y)
 
     if (state != before[player]) {
         before[player] = state;
-        ui_dirty(ui, x - art_face->x, y - FACE_Y - art_face->y, art_face->width,
-                 art_face->height + 1);
+        /* from the top of the crown to the chin */
+        int top = y - CROWN_Y - art_crown->y;
+        int bottom = y - FACE_Y - art_face->y + art_face->height + 1;
+        ui_dirty(ui, x - art_face->x, top, art_face->width, bottom - top);
     }
 }
 
-void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y, bool talks)
+void ui_coil_draw(const ui_t *ui, lv_draw_ctx_t *ctx, unsigned player, int x, int y,
+                  bool talks, bool crown)
 {
     ui_sprite(ctx, &art_coil[player], x, y, 0, false);
     ui_sprite(ctx, &art_face[_mood(ui, player, talks)], x, _head_y(ui, player, y), player, false);
+    if (crown) {
+        ui_sprite(ctx, art_crown, x, _head_y(ui, player, y) + FACE_Y - CROWN_Y, 0, false);
+    }
 }
